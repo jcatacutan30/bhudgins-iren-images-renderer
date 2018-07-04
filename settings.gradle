@@ -1,0 +1,4 @@
+include ':HudginsBobby'
+project(':HudginsBobby').projectDir = new File("../../Documents/workspace/HudginsBobby")
+
+rootProject.name = 'Iren'
