@@ -1,6 +1,6 @@
 package iren.entities;
 
-public class SizingCategory {
+public class RawSizes {
 
 	private int width;
 	
@@ -10,7 +10,7 @@ public class SizingCategory {
 	private int designUpdated;
 	private int designNoLogoUpdated;
 	
-	public SizingCategory(int w, int d, int dnl, int du, int dnlu) {
+	public RawSizes(int w, int d, int dnl, int du, int dnlu) {
 		
 		width = w;
 		design = d;
@@ -19,23 +19,31 @@ public class SizingCategory {
 		designNoLogoUpdated = dnlu;
 	}
 	
-	public int getWidth() {
+	public int getWidthCategory() {
 		return width;
 	}
 
-	public int getDesign() {
-		return design;
-	}
-
-	public int getDesignNoLogo() {
+	public int getDesignCategory(Sku sku) {
+		
+		if (sku.hasLogo())
+			return design;
 		return designNoLogo;
 	}
 	
-	public int getDesignUpdated() {
-		return designUpdated;
+	public int getDesignCategoryUpdated(Sku sku) {
+		
+		if (sku.hasLogo())
+			return designUpdated;
+		return designNoLogoUpdated;
+	}
+
+	/*
+	public int getDesignNoLogo() {
+		return designNoLogo;
 	}
 	
 	public int getDesignNoLogoUpdated() {
 		return designNoLogoUpdated;
 	}
+	*/
 }

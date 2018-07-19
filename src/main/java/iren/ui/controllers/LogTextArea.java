@@ -1,19 +1,21 @@
 package iren.ui.controllers;
 
+import java.awt.Adjustable;
 import java.awt.Container;
 import java.awt.Insets;
+import java.awt.event.AdjustmentEvent;
+import java.awt.event.AdjustmentListener;
 
+import javax.swing.JScrollBar;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.ScrollPaneConstants;
 import javax.swing.border.EmptyBorder;
 
 import hudgins.bobby.UI.GBC;
-import hudgins.bobby.logging.IJLog;
-import hudgins.bobby.logging.JLog;
 import iren.ui.MainUI;
 
-public class LogTextArea extends JTextArea implements IJLog {
+public class LogTextArea extends JTextArea {
 
 	/**
 	 * 
@@ -25,15 +27,16 @@ public class LogTextArea extends JTextArea implements IJLog {
 	public LogTextArea (Container parent) {
 		
 		setBorder(new EmptyBorder(5, 5, 5, 5));
-		setVisible(false);
-		// setEnabled(false);
+		setLineWrap(true);
+		setWrapStyleWord(true);
+		setEditable(false);
+		
 		
 		scroller = new JScrollPane(this);
-		scroller.setAutoscrolls(true);
 		scroller.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
 		scroller.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_ALWAYS);
-		
-		GBC gbc = new GBC();
+
+		GBC gbc = new GBC(0, 2);
 		gbc.fill = GBC.BOTH;
 		gbc.weightx = 1;
 		gbc.weighty = 1;
@@ -41,19 +44,19 @@ public class LogTextArea extends JTextArea implements IJLog {
 		
 		MainUI.registerJComp(this, "logTextArea");
 		MainUI.addJComp(parent, scroller, "logTextAreaScroll", gbc);
-		
-		JLog.addListener(this);
 	}
-
-	@Override
-	public void receiveLog(String log) {
+	
+	public void scrollToBottom() {
 		
-		String txt = getText();
-		if (txt.length() == 0)
-			setText(log);
-		else
-			setText(txt + System.lineSeparator() + log);
-		
-		scroller.getVerticalScrollBar().setValue(scroller.getVerticalScrollBar().getMaximum());
+	    JScrollBar verticalBar = this.scroller.getVerticalScrollBar();
+	    AdjustmentListener downScroller = new AdjustmentListener() {
+	        @Override
+	        public void adjustmentValueChanged(AdjustmentEvent e) {
+	            Adjustable adjustable = e.getAdjustable();
+	            adjustable.setValue(adjustable.getMaximum());
+	            verticalBar.removeAdjustmentListener(this);
+	        }
+	    };
+	    verticalBar.addAdjustmentListener(downScroller);
 	}
 }

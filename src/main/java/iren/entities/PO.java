@@ -30,7 +30,7 @@ public class PO {
 	
 	public PO(String sku, int qty, String ctry, Date dte, String pon, String srn, String son) {
 		
-		Sku = new Sku(sku);
+		Sku = new Sku(sku, pon);
 		Quantity = qty;
 		BuyerCountry = ctry;
 		PoDate = dte;

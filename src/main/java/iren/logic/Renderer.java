@@ -1,13 +1,15 @@
 package iren.logic;
 
 import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.Image;
-import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -18,9 +20,10 @@ import javax.imageio.ImageIO;
 import hudgins.bobby.data.BPath;
 import hudgins.bobby.data.BProp;
 import hudgins.bobby.imaging.BImage;
-import hudgins.bobby.logging.JLog;
+import hudgins.bobby.process.BProgressMonitor;
 import hudgins.bobby.process.BThread;
 import iren.entities.Jig;
+import iren.entities.JigMeasure;
 import iren.entities.Sku;
 
 public class Renderer implements Callable<Object> {
@@ -32,14 +35,25 @@ public class Renderer implements Callable<Object> {
 	private static boolean isRunning = false;
 	
 	private static List<Future<Object>> futures = new ArrayList<>();
+	private static BProgressMonitor bpm;
 	
 	public static void addToQueue(Jig j) {
 		
-		j.setIndex(renderers.size());
+		j.setIndex(renderers.size() + 1);
 		renderers.add(new Renderer(j));
+		bpm.incrementTotalProgress();
+		futures = new ArrayList<>();
 		
 		if (!isRunning())
 			run();
+	}
+
+	public static void stop() {
+		
+		renderers = new ConcurrentLinkedQueue<>();
+		for (Future<Object> ftr : getFutures())
+			ftr.cancel(true);
+		reset();
 	}
 	
 	public static void reset() {
@@ -98,69 +112,158 @@ public class Renderer implements Callable<Object> {
 	@Override
 	public Object call() throws Exception {
 		
-		int marginx = BProp.getInt("jig_margin_x");
-		int marginy = BProp.getInt("jig_margin_y");
+		try {
+			
+			bpm.updateSubStatus("Jig " + jig.getIndex());
+			renderLayers(jig.getMeasurement());
+			bpm.incrementProgress();
+			
+			running--;
+			if (running == 0 && renderers.size() == 0)
+				isRunning = false;
+		}
+		catch (Exception e) {
+
+			bpm.incrementProgress();
+			throw new Exception("Render error - " + e.getMessage());
+		}
 		
-		int offsetx = BProp.getInt("jig_offset_x");
-		int offsety = BProp.getInt("jig_offset_y");
+		return null;
+	}
+	
+	private Map<Integer, BufferedImage> renderLayers(Map<Integer, JigMeasure> jms) throws Exception {
 		
-		int countx = BProp.getInt("jig_count_x");
-		int itemx = 1;
 		
-		int jigW = BProp.getInt("jig_width");
-		int jigH = BProp.getInt("jig_height");
+		Dimension jSize = jms.get(0).getSize();
+		int fontSize = BProp.getInt("jig_font_size");
 		
-		int posx = jigW - marginx;
-		int posy = jigH - marginy;
-		
+		//
+		// DesignJig
+		//
 		BufferedImage bimg = new BufferedImage(
-			jigW, jigH, BufferedImage.TYPE_INT_ARGB
-		);
+			jSize.width, jSize.height, BufferedImage.TYPE_INT_ARGB);
 		
 		Graphics2D jg2d = bimg.createGraphics();
 		jg2d.setColor(Color.WHITE);
 		jg2d.fillRect(0, 0, bimg.getWidth(), bimg.getHeight());
 		
-	    AffineTransform at = new AffineTransform();
-	    // at.rotate(Math.toRadians(90.0), jigW / 2, jigH / 2);
-	    jg2d.transform(at);
 		
+		//
+		// WhiteJig
+		//
+		BufferedImage bimg2 = new BufferedImage(
+			jSize.width, jSize.height, BufferedImage.TYPE_INT_ARGB);
+		
+		Graphics2D jg2d2 = bimg2.createGraphics();
+		jg2d2.setColor(Color.WHITE);
+		jg2d2.fillRect(0, 0, bimg2.getWidth(), bimg2.getHeight());
+		jg2d2.setFont(jg2d2.getFont().deriveFont((float) fontSize).deriveFont(Font.BOLD));
+	    
+		
+	    int skuCtr = 0;
+	    int jigIndex = 0;
+		
+		JigMeasure jm = jms.get(jigIndex);
+	    int itemx = 1;
+		int posx = jm.getSize().width - jm.getMargin().x;
+		int posy = jm.getSize().height - jm.getMargin().y;
+	    
+	    
+	    
 		for (Sku sku : jig.getSkus()) {
 			
-			if (itemx > countx) {
-				posx = jigW - marginx;
-				posy -= offsety;
+			if (skuCtr == jm.getItemCount().x * jm.getItemCount().y) {
+				
+				jigIndex++;
+				jm = jms.get(jigIndex);
+				
+				itemx = 1;
+				posx = jm.getSize().width - jm.getMargin().x;
+				posy = jm.getSize().height - jm.getMargin().y;
+			}
+			
+			if (itemx > jm.getItemCount().x) {
+				posx = jm.getSize().width - jm.getMargin().x;
+				posy -= jm.getOffset().y;
 				itemx = 1;
 			}
 			
 			String imagePath = BPath.fixSeparator(sku.getReplicatedImagePath().toString());
 			BufferedImage tmp = ImageIO.read(new File(imagePath));
-			Image rotated = BImage.rotate90Degrees(tmp);
 			
-			int imgPosX = posx - rotated.getWidth(null);
-			int imgPosY = posy - rotated.getHeight(null);
-			jg2d.drawImage(rotated, imgPosX, imgPosY, null);
+			Image img = tmp;
+			if (jm.getRotation() == 90)
+				img = BImage.rotate90Degrees(tmp);
 			
-			posx -= offsetx;
+			Image white;
+			if (sku.isFloating()) {
+				white = BImage.colorOverlay(img, Color.BLACK);
+			}
+			else {
+				white = new BufferedImage(img.getWidth(null), img.getHeight(null), BufferedImage.TYPE_INT_ARGB);
+				Graphics2D gw = (Graphics2D) white.getGraphics();
+				gw.setColor(Color.BLACK);
+				gw.fillRect(0, 0, white.getWidth(null), white.getHeight(null));
+				gw.dispose();
+			}
+			
+			int imgPosX = posx - img.getWidth(null);
+			int imgPosY = posy - img.getHeight(null);
+			
+			jg2d.drawImage(img, imgPosX, imgPosY, null);
+			jg2d2.drawImage(white, imgPosX, imgPosY, null);
+
+			int stringW = jg2d2.getFontMetrics().stringWidth(sku.getDevice());
+			
+			if (sku.isFloating()) {
+				jg2d2.setColor(Color.RED);
+				jg2d2.drawString(sku.getDevice(),
+					(imgPosX + ((img.getWidth(null) / 2) - (stringW / 2))),
+					(imgPosY + img.getHeight(null) + fontSize + 20));
+			}
+			else {
+				jg2d2.setColor(Color.CYAN);
+				jg2d2.drawString(sku.getDevice(),
+					(imgPosX + ((img.getWidth(null) / 2) - (stringW / 2))),
+					(imgPosY + (img.getHeight(null) / 2) + (fontSize / 2)));
+			}
+			jg2d2.setColor(Color.WHITE);
+			
+			posx -= jm.getOffset().x;
 			itemx++;
-		}
+		} // foreach SKUs
 
 		try {
-			String imagePath = "output/jig-" + jig.getIndex() + ".tif";
-			JLog.debug("Saving image to " + imagePath);
+			
+			List<String> skuPos = new ArrayList<>();
+			String skuPoName = "";
+			for(Sku sku : jig.getSkus()) {
+				String skuPo = sku.getDevice() + "[" + Integer.parseInt(sku.getPoNumber()) + "]";
+				if (!skuPos.contains(skuPo)) {
+					skuPos.add(skuPo);
+					if (skuPoName.length() > 0)
+						skuPoName += ",";
+					skuPoName += skuPo;
+				}
+			}
+			
+			String outDir = BPath.fixSeparator(BProp.get("outputDir"));
+			String imagePath = outDir + skuPoName + "_" + jig.getGroupCode() + "_" + jig.getIndex() + ".tif";
 			BImage.saveImage(bimg, "TIFF", imagePath);
-			JLog.debug("Image saved");
+			imagePath = outDir + skuPoName + "_"+ jig.getGroupCode() + "_" + jig.getIndex() + "-W.tif";
+			BImage.saveImage(bimg2, "TIFF", imagePath);
 		}
 		catch (Exception e) {
-			JLog.error(e.getMessage());
+			
+			jg2d.dispose();
+			throw new Exception ("Jig " + jig.getIndex() + " save error - " + e.getMessage());
 		}
 		
 		jg2d.dispose();
-		
-		running--;
-		if (running == 0 && renderers.size() == 0)
-			isRunning = false;
-		
-		return bimg;
+		return null;
+	}
+
+	public static void setProgressMonitor(BProgressMonitor b) {
+		bpm = b;
 	}
 }

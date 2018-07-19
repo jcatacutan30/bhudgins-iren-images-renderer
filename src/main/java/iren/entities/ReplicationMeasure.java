@@ -12,33 +12,32 @@ import java.util.Map;
 import hudgins.bobby.data.BProp;
 import hudgins.bobby.data.Database;
 
-public class UnitMeasurement {
+public class ReplicationMeasure {
 
-	private static Map<String, UnitMeasurement> details = new HashMap<>();
-	
-	private String unit;
-	private String product;
+	private static Map<
+		String, // ProductCode
+		Map <
+			String, // DeviceCode
+			ReplicationMeasure
+		>
+	> details = new HashMap<>();
 
 	private int logoSize;
-	private SizingCategory sizeCategory;
-	private Dimension size;
 	private Point logoPosition;
+	private Dimension size;
 	private Insets insets = new Insets(0, 0, 0, 0);
+	private RawSizes rawSizes;
 	
-	public UnitMeasurement(String unt, String prod, Dimension sze, String params,
-			int logoSze, Point logoPos, SizingCategory sc) {
+	public ReplicationMeasure(Dimension dm, RawSizes rs,
+			int ls, Point lp, String params) {
 		
-		unit = unt;
-		product = prod;
-		size = sze;
-		logoSize = logoSze;
-		logoPosition = logoPos;
-		sizeCategory = sc;
+		size = dm;
+		rawSizes = rs;
+		
+		logoSize = ls;
+		logoPosition = lp;
+		
 		parseParameters(params);
-	}
-	
-	public static Map<String, UnitMeasurement> getDetails() {
-		return details;
 	}
 	
 	private void parseParameters(String params) {
@@ -83,18 +82,9 @@ public class UnitMeasurement {
 					
 				default:
 					
-					break;
-						
+					break;	
 			}
 		}
-	}
-
-	public String getUnit() {
-		return unit;
-	}
-
-	public String getProduct() {
-		return product;
 	}
 
 	public Dimension getSize() {
@@ -113,19 +103,24 @@ public class UnitMeasurement {
 		return logoPosition;
 	}
 
-	public SizingCategory getSizeCategory() {
-		return sizeCategory;
+	public RawSizes getRawSizes() {
+		return rawSizes;
 	}
 
-	public static UnitMeasurement get(String productDevice) throws Exception {
+	public static ReplicationMeasure get(Sku sku) throws Exception {
 		
 		if (details.size() == 0)
 			fetchDetails();
 		
-		if (details.containsKey(productDevice))
-			return details.get(productDevice);
+		Exception exc = new Exception(sku.getProduct() + " " + sku.getDevice() + " replication measurement does not exist");
 		
-		throw new Exception(productDevice + " measurement does not exist");
+		if (!details.containsKey(sku.getProduct()))
+			throw exc;
+		
+		if (!details.get(sku.getProduct()).containsKey(sku.getDevice()))
+			throw exc;
+		
+		return details.get(sku.getProduct()).get(sku.getDevice());
 	}
 	
 	public static void fetchDetails() throws SQLException {
@@ -139,27 +134,30 @@ public class UnitMeasurement {
 		
 		while (rs.next()) {
 			
+			String pd = rs.getString("ProductCode");
+			String dv = rs.getString("UnitCode");
+			
+			if (!details.containsKey(pd))
+				details.put(pd, new HashMap<>());
+			
 			Dimension dm = new Dimension(rs.getInt("Width"), rs.getInt("Height"));
 			
-			SizingCategory sc = new SizingCategory(
+			RawSizes rsz = new RawSizes(
 				rs.getInt("WidthCategory"),
 				rs.getInt("DesignCategory"), rs.getInt("DesignCategoryNoLogo"),
 				rs.getInt("DesignCategoryUpdated"), rs.getInt("DesignCategoryNoLogoUpdated")
 			);
 			
-			Point logoMargin = new Point(rs.getInt("LogoMarginLeft"), rs.getInt("LogoMarginBottom"));
+			Point lp = new Point(rs.getInt("LogoMarginLeft"), rs.getInt("LogoMarginBottom"));
 			
 			String params = rs.getString("Parameters");
 			if (rs.wasNull())
 				params = "";
 			
-			details.put(
-				rs.getString("ProductCode") + "-" + rs.getString("UnitCode"),
-				new UnitMeasurement(
-					rs.getString("UnitCode"), rs.getString("ProductCode"), dm,
-					params, rs.getInt("LogoSize"), logoMargin, sc
-				)
-			);
+			ReplicationMeasure rm = new ReplicationMeasure(
+				dm, rsz, rs.getInt("LogoSize"), lp, params);
+			
+			details.get(pd).put(dv, rm);
 		}
 		
 		Database.close(con, rs);

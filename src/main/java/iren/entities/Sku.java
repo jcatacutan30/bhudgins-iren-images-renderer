@@ -26,7 +26,15 @@ public class Sku {
 	private Path rawImagePath;
 	private Path replicatedImagePath;
 	
-	private UnitMeasurement unitMeasure;
+	private String poNumber;
+	
+	// private ReplicationMeasure unitMeasure;
+	
+	public Sku (String s, String p) {
+		
+		this(s);
+		poNumber = p;
+	}
 	
 
 	public Sku (String s) {
@@ -40,8 +48,6 @@ public class Sku {
 		design = sms[3];
 		
 		try {
-
-			unitMeasure = UnitMeasurement.get(product + "-" + device);
 			getDetails();
 			
 		} catch (Exception e) {
@@ -103,10 +109,6 @@ public class Sku {
 		Database.close(con, rs);
 	}
 	
-	public int getWidthCategory() {
-		return getUnitMeasurement().getSizeCategory().getWidth();
-	}
-	
 	public Color getLogoForegroundColor() {
 		return logoForegroundColor;
 	}
@@ -115,9 +117,10 @@ public class Sku {
 		return logoBackgroundColor;
 	}
 	
+	/*
 	public int getDesignCategoryUpdated() {
 
-		SizingCategory sc = getUnitMeasurement().getSizeCategory();
+		RawSizes sc = getUnitMeasurement().getSizeCategory();
 		
 		if (withLogo)
 			return sc.getDesignUpdated();
@@ -126,11 +129,16 @@ public class Sku {
 	
 	public int getDesignCategory() {
 		
-		SizingCategory sc = getUnitMeasurement().getSizeCategory();
+		RawSizes sc = getUnitMeasurement().getSizeCategory();
 		
 		if (withLogo)
 			return sc.getDesign();
 		return sc.getDesignNoLogo();
+	}
+	*/
+	
+	public String getPoNumber() {
+		return poNumber;
 	}
 	
 	public String getSku() {
@@ -155,10 +163,6 @@ public class Sku {
 	
 	public String getDesign() {
 		return design;
-	}
-	
-	public UnitMeasurement getUnitMeasurement() {
-		return unitMeasure;
 	}
 	
 	public Path getRawImagePath() {

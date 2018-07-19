@@ -7,6 +7,8 @@ import java.awt.Insets;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.IOException;
+import java.util.Map;
+import java.util.Map.Entry;
 import javax.imageio.ImageIO;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
@@ -16,11 +18,14 @@ import javax.swing.event.ChangeListener;
 
 import org.apache.commons.lang3.SystemUtils;
 
+import hudgins.bobby.UI.BDialog;
 import hudgins.bobby.UI.GBC;
 import hudgins.bobby.process.BThread;
 import hudgins.bobby.process.KillSwitch;
+import hudgins.bobby.process.KillSwitchException;
 import iren.logic.Facilitator;
 import iren.ui.MainUI;
+import iren.ui.sections.ActionSub2Panel;
 
 public class StartButton extends JButton implements ActionListener, ChangeListener {
 
@@ -65,7 +70,7 @@ public class StartButton extends JButton implements ActionListener, ChangeListen
 		
 		addActionListener(this);
 		
-		GBC gbc = new GBC(3, 0);
+		GBC gbc = new GBC(4, 0);
 		gbc.insets = insets;
 		gbc.fill = GBC.NONE;
 		
@@ -77,34 +82,86 @@ public class StartButton extends JButton implements ActionListener, ChangeListen
 		
 		((MainUI) MainUI.frame).setControlsEnabled(false);
 		MainUI.getJComp("poNumberTextArea").setVisible(false);
-		MainUI.getJComp("logTextArea").setVisible(true);
+		MainUI.getJComp("progressPanel").setVisible(true);
 		((LogTextArea) MainUI.getJComp("logTextArea")).setText("");
 		
 		PoCategoryComboBox pccb = (PoCategoryComboBox) MainUI.getJComp("poCategoryComboBox");
 		PoTypeComboBox ptcb = (PoTypeComboBox) MainUI.getJComp("poTypeComboBox");
+		PoLocationComboBox plcb = (PoLocationComboBox) MainUI.getJComp("poLocationComboBox");
 		PoNumberTextArea pnta = (PoNumberTextArea) MainUI.getJComp("poNumberTextArea");
+
+		KillSwitch.turnOff();
+		ActionSub2Panel.showButton("stop");
 		
 		Facilitator fac = new Facilitator(
 			(String) pccb.getSelectedItem(),
 			(String) ptcb.getSelectedItem(),
+			(String) plcb.getSelectedItem(),
 			pnta.getText()
 		);
 		
 		fac.addListener(this);
 		BThread.addCompService(fac);
-		KillSwitch.turnOff();
 	}
 
 	@Override
 	public void stateChanged(ChangeEvent e) {
 		
-		String result = e.getSource().toString();
+		if (e.getSource() instanceof KillSwitchException) {
+
+			BDialog bd = new BDialog(MainUI.frame,
+					"Render Stopped", "Render has been halted");
+			bd.setVisible(true);
+			ActionSub2Panel.showButton("refresh");
+		}
 		
-		if (result.equals("Done")) {
+		else if (e.getSource() instanceof Throwable) {
 			
-			((MainUI) MainUI.frame).setControlsEnabled(true);
-			MainUI.getJComp("poNumberTextArea").setVisible(false);
-			MainUI.getJComp("logTextArea").setVisible(true);
+			Throwable tbl = (Throwable) e.getSource();
+			BDialog bd = new BDialog(MainUI.frame,
+				"Render Error", tbl.getMessage());
+			bd.setVisible(true);
+			ActionSub2Panel.showButton("refresh");
+		}
+		
+		else if (e.getSource() instanceof Map) {
+			
+			String msg = "Render finished with errors" + System.lineSeparator();
+			
+			@SuppressWarnings("unchecked")
+			Map<String, String> errors = (Map<String, String>) e.getSource();
+			for(Entry<String, String> err : errors.entrySet()) {
+				msg += System.lineSeparator() + err.getKey()
+					+ System.lineSeparator() + err.getValue()
+					+ System.lineSeparator();
+			}
+		
+			BDialog bd = new BDialog(MainUI.frame,
+				"Render Complete", msg);
+			bd.setVisible(true);
+			ActionSub2Panel.showButton("refresh");
+		}
+		
+		else if (e.getSource() instanceof String) {
+			
+			String result = e.getSource().toString();
+			
+			if (result.equals("RenderDone")) {
+				
+				BDialog bd = new BDialog(MainUI.frame,
+					"Render Complete", "Render finished without errors");
+				bd.setVisible(true);
+				ActionSub2Panel.showButton("refresh");
+				
+			}
+			else if (result.equals("NoPoResult")) {
+
+				ActionSub2Panel.refresh();
+				BDialog bd = new BDialog(MainUI.frame,
+					"No Result", "No result for input PO. Please double check PO Numbers");
+				bd.setVisible(true);
+				ActionSub2Panel.refresh();
+			}
 		}
 	}
 }

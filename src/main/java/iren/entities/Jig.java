@@ -1,24 +1,33 @@
 package iren.entities;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
-
-import hudgins.bobby.data.BProp;
+import java.util.Map;
 
 public class Jig {
 
+	private int index = 1;
+	private String groupCode = "";
 	private List<Sku> skus = new ArrayList<>();
-	private int index = 0;
+	private Map<Integer, JigMeasure> measurement;
 	
-	private static List<Jig> jigs = new ArrayList<>();
+	private static Map<
+		String, // GroupCode
+		List<Jig>
+	> jigs = new HashMap<>();
 	
-	public Jig() {
-		
+	public Jig(Map<Integer, JigMeasure> jms, String gc) {
+		measurement = jms;
+		groupCode = gc;
 	}
 	
 	public boolean isFull() {
 		
-		int maxItems = Integer.parseInt(BProp.get("jig_count_x")) * Integer.parseInt(BProp.get("jig_count_y"));
+		int maxItems = 0;
+		for (JigMeasure jms : measurement.values())
+			maxItems += jms.getItemCount().x * jms.getItemCount().y;
+		
 		if (skus.size() < maxItems)
 			return false;
 		return true;
@@ -32,37 +41,50 @@ public class Jig {
 		return skus;
 	}
 	
+	public Map<Integer, JigMeasure> getMeasurement() {
+		return measurement;
+	}
+	
 	
 	/* STATIC METHODS */
 	
-	public static List<Jig> getJigs() {
+	public static Map<String, List<Jig>> getJigs() {
 		return jigs;
 	}
 
-	public static void addPo(PO po) {
+	public static void addPo(String mfg, PO po) throws Exception {
 		
-		if (jigs.size() == 0)
-			createJig();
+		Map<Integer, JigMeasure> jms = JigMeasure.get(mfg, po.getSku().getProduct(), po.getSku().getDevice());
 		
-		Jig jig = jigs.get(jigs.size() - 1);
+		JigDeviceMeasure jdm = JigDeviceMeasure.get(
+			mfg, po.getSku().getProduct(), po.getSku().getDevice());
+		
+		if (!jigs.containsKey(jdm.getGroupCode()))
+			createJig(jdm.getGroupCode(), jms);
+		
+		Jig jig = jigs.get(jdm.getGroupCode()).get(jigs.get(jdm.getGroupCode()).size() - 1);
 		
 		for (int ctr = 0; ctr < po.getQuantity(); ctr++) {
 			
 			if (jig.isFull()) {
-				createJig();
-				jig = jigs.get(jigs.size() - 1);
+				createJig(jdm.getGroupCode(), jms);
+				jig = jigs.get(jdm.getGroupCode()).get(jigs.get(jdm.getGroupCode()).size() - 1);
 			}
 			
 			jig.addSku(po.getSku());
 		}
+		
 	}
 	
-	public static void createJig() {
-		jigs.add(new Jig());
+	public static void createJig(String groupCode, Map<Integer, JigMeasure> jms) {
+
+		if (!jigs.containsKey(groupCode))
+			jigs.put(groupCode, new ArrayList<>());
+		jigs.get(groupCode).add(new Jig(jms, groupCode));
 	}
 
 	public static void reset() {
-		jigs = new ArrayList<>();
+		jigs = new HashMap<>();
 	}
 
 	public void setIndex(int i) {
@@ -71,5 +93,9 @@ public class Jig {
 	
 	public int getIndex() {
 		return index;
+	}
+	
+	public String getGroupCode() {
+		return groupCode;
 	}
 }

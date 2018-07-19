@@ -19,14 +19,6 @@ public class PoNumberTextArea extends BTextArea {
 	public PoNumberTextArea(Container parent) {
 		
 		super("Enter PO numbers\nor Amalgamated PO numbers (HPT ID)\n\nPlease input one PO number per line");
-		setText("803034" + System.lineSeparator() +
-				"803035" + System.lineSeparator() +
-				"803036" + System.lineSeparator() +
-				"803037" + System.lineSeparator() +
-				"803038" + System.lineSeparator() +
-				"803039" + System.lineSeparator() +
-				"803040" + System.lineSeparator() +
-				"803041");
 		
 		setBorder(new EmptyBorder(5, 5, 5, 5));
 			

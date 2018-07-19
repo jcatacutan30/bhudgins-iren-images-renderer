@@ -62,9 +62,11 @@ public class SettingsButton extends JButton implements ActionListener{
 		if (SystemUtils.IS_OS_WINDOWS)
 			insets = new Insets(0, 5, 0, 5);
 		
-		GBC gbc = new GBC(2, 0);
+		GBC gbc = new GBC(3, 0);
 		gbc.insets = insets;
 		gbc.fill = GBC.NONE;
+		gbc.weightx = 1;
+		gbc.anchor = GBC.EAST;
 		
 		MainUI.addJComp(parent, this, "settingsButton", gbc);
 	}

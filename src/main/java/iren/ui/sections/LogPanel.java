@@ -6,7 +6,6 @@ import java.awt.GridBagLayout;
 
 import javax.swing.JPanel;
 import iren.ui.MainUI;
-import iren.ui.controllers.LogTextArea;
 import iren.ui.controllers.PoNumberTextArea;
 
 public class LogPanel extends JPanel {
@@ -21,7 +20,7 @@ public class LogPanel extends JPanel {
 		setLayout(new GridBagLayout());
 		
 		new PoNumberTextArea(this);
-		new LogTextArea(this);
+		new ProgressPanel(this);
 		
 		MainUI.addJComp(parent, this, "logPanel", BorderLayout.CENTER);
 	}

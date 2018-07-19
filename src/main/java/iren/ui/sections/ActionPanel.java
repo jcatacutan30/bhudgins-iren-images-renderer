@@ -9,10 +9,6 @@ import javax.swing.JPanel;
 import javax.swing.border.EmptyBorder;
 
 import iren.ui.MainUI;
-import iren.ui.controllers.PoCategoryComboBox;
-import iren.ui.controllers.PoTypeComboBox;
-import iren.ui.controllers.SettingsButton;
-import iren.ui.controllers.StartButton;
 
 public class ActionPanel extends JPanel {
 
@@ -25,12 +21,10 @@ public class ActionPanel extends JPanel {
 		
 		setLayout(new GridBagLayout());
 		setBorder(new EmptyBorder(10, 0, 10, 0));
-		setPreferredSize(new Dimension(getWidth(), 40));
+		setPreferredSize(new Dimension(getWidth(), 70));
 		
-		new PoCategoryComboBox(this);
-		new PoTypeComboBox(this);
-		new SettingsButton(this);
-		new StartButton(this);
+		new ActionSub1Panel(this);
+		new ActionSub2Panel(this);
 		
 		MainUI.addJComp(parent, this, "actionPanel", BorderLayout.SOUTH);
 	}

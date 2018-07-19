@@ -7,11 +7,11 @@ import java.awt.Image;
 import java.awt.Point;
 import java.awt.image.BufferedImage;
 import java.io.File;
-import java.io.PrintWriter;
-import java.io.StringWriter;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -22,10 +22,10 @@ import javax.imageio.ImageIO;
 import hudgins.bobby.data.BPath;
 import hudgins.bobby.data.BProp;
 import hudgins.bobby.imaging.BImage;
-import hudgins.bobby.logging.JLog;
+import hudgins.bobby.process.BProgressMonitor;
 import hudgins.bobby.process.BThread;
 import iren.entities.Sku;
-import iren.entities.UnitMeasurement;
+import iren.entities.ReplicationMeasure;
 
 public class HighResReplicator implements Callable<Object> {
 
@@ -36,10 +36,14 @@ public class HighResReplicator implements Callable<Object> {
 	private static boolean isRunning = false;
 	
 	private static List<Future<Object>> futures = new ArrayList<>();
+	private static Map<String, Exception> errors = new HashMap<>();
+	
+	private static BProgressMonitor bpm;
 	
 	public static void addToQueue(Sku sku) {
 		
 		replicators.add(new HighResReplicator(sku));
+		bpm.incrementTotalProgress();
 		
 		if (!isRunning)
 			run();
@@ -51,6 +55,14 @@ public class HighResReplicator implements Callable<Object> {
 		futures = new ArrayList<>();
 		running = 0;
 		isRunning = false;
+	}
+
+	public static void stop() {
+		
+		replicators = new ConcurrentLinkedQueue<>();
+		for (Future<Object> ftr : getFutures())
+			ftr.cancel(true);
+		reset();
 	}
 	
 	public static List<Future<Object>> getFutures() {
@@ -117,21 +129,39 @@ public class HighResReplicator implements Callable<Object> {
 
 	@Override
 	public Object call() throws Exception {
-		
+
 		try {
+			
+			replicate();
+			
+		} catch (Exception exc) {
+			
+			errors.put(sku.getSku(), exc);
+		}
+
+		bpm.incrementProgress();
+		running--;
+		checkIfAllDone();
+		return null;
+	}
+	
+	private void replicate() throws Exception {
 		
-		JLog.debug("Replicating " + sku.getSku());
+		bpm.updateSubStatus(sku.getSku());
 		String imagePath = BPath.fixSeparator(BProp.get("downloadDir")) + sku.getRawImagePath().toString();
 		BufferedImage img = ImageIO.read(new File(imagePath));
 		
 		if (img == null) {
-			JLog.error("Unable to load image: " + imagePath);
+			bpm.updateSubStatus("Unable to load image: " + imagePath);
+			Exception exc = new Exception("Unable to load " + imagePath);
+			errors.put(sku.getSku(), exc);
+			throw exc;
 		}
 		
-		UnitMeasurement um = sku.getUnitMeasurement();
+		ReplicationMeasure rm = ReplicationMeasure.get(sku);
 		Dimension imageSize = new Dimension(
-			um.getSize().width - um.getInsets().left - um.getInsets().right,
-			um.getSize().height - um.getInsets().top - um.getInsets().bottom
+			rm.getSize().width - rm.getInsets().left - rm.getInsets().right,
+			rm.getSize().height - rm.getInsets().top - rm.getInsets().bottom
 		);
 			
 		String extension = "jpg";
@@ -151,13 +181,13 @@ public class HighResReplicator implements Callable<Object> {
 				Graphics2D g = (Graphics2D) image.getGraphics();
 				
 				String logoPath = "/hc-logo-1.png";
-				if (um.getLogoSize() == 2)
+				if (rm.getLogoSize() == 2)
 					logoPath = "/hc-logo-2.png";
-				else if (um.getLogoSize() == 3)
+				else if (rm.getLogoSize() == 3)
 					logoPath = "/hc-logo-3.png";
 				
 				Image logoImg = ImageIO.read(getClass().getResourceAsStream(logoPath));
-				Point logoPosn = um.getLogoPosition();
+				Point logoPosn = rm.getLogoPosition();
 				int logoYPos = image.getHeight(null) - logoImg.getHeight(null) - logoPosn.y;
 				int logoXPos = logoPosn.x;
 
@@ -180,25 +210,20 @@ public class HighResReplicator implements Callable<Object> {
 			}
 			
 		} catch (Exception e) {
-			JLog.error("HC-Logo Error: " + e.getMessage());
+			
+			bpm.updateSubStatus("Head Case logo error: " + e.getMessage());
 			throw e;
 		}
 
 		BImage.saveImage(image, extension, path);
-		
-		running--;
-		checkIfAllDone();
-		
-		} catch (Exception exc) {
-			JLog.error("Replication Error: " + exc.getMessage());
-			
-			StringWriter sw = new StringWriter();
-			PrintWriter pw = new PrintWriter(sw);
-			exc.printStackTrace(pw);
-			String sStackTrace = sw.toString();
-			JLog.error(sStackTrace);
-			throw exc;
-		}
-		return null;
+		FloorManager.addToQueue(Paths.get(path));
+	}
+
+	public static void setProgressMonitor(BProgressMonitor b) {
+		bpm = b;
+	}
+
+	public static Map<String, Exception> getErrors() {
+		return errors;
 	}
 }

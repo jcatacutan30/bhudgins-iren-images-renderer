@@ -2,7 +2,10 @@ package iren.logic;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
@@ -12,153 +15,326 @@ import javax.swing.event.ChangeListener;
 
 import iren.entities.Jig;
 import iren.entities.PO;
-import iren.entities.Sku;
+import iren.ui.MainUI;
+import iren.ui.sections.ProgressPanel;
 import hudgins.bobby.logging.JLog;
+import hudgins.bobby.process.BProgressMonitor;
 import hudgins.bobby.process.BThread;
+import hudgins.bobby.process.KillSwitch;
+import hudgins.bobby.process.KillSwitchException;
 
 public class Facilitator implements Callable<Object> {
 	
 	private int PoType;
+	private String PoLocation;
 	private List<String> PoNumbers;
 	private List<PO> Pos;
 	private List<ChangeListener> listeners = new ArrayList<>();
+	private BProgressMonitor bpm;
 
-	public Facilitator(String poCategory, String poType, String pos) {
+	public Facilitator(String poCategory, String poType, String poLocation, String pos) {
 		
 		reset();
 
+		PoType = PO.TYPE_PH;
 		if (poType.equals("FL"))
 			PoType = PO.TYPE_FL;
 		else if (poType.equals("UK"))
 			PoType = PO.TYPE_UK;
-		else
-			PoType = PO.TYPE_PH;
+
+		PoLocation = poLocation;
 		
 		if (poCategory.equals("Amalgamated"))
 			PoType -= 3;
 		
 		PoNumbers = Arrays.asList(pos.split("\\s+"));
+		
+		//
+		// BProgressMonitor
+		//
+		bpm = new BProgressMonitor();
+		bpm.addListener((ProgressPanel) MainUI.getJComp("progressPanel"));
+
+		FloorManager.setBpm(bpm);
+		Downloader.setProgressMonitor(bpm);
+		HighResReplicator.setProgressMonitor(bpm);
+		Renderer.setProgressMonitor(bpm);
 	}
 	
 	public void reset() {
 		
 		PoNumbers = new ArrayList<>();
 		Pos = new ArrayList<>();
+		
+		if (bpm != null)
+			bpm.reset();
+		
 		Jig.reset();
+		Downloader.reset();
+		HighResReplicator.reset();
+		Renderer.reset();
 	}
 	
 	public void addListener(ChangeListener cl) {
 		listeners.add(cl);
 	}
 
+	@SuppressWarnings("unchecked")
 	@Override
 	public Object call() throws Exception {
-	
-		JLog.debug("Fetching POs...");
+		
+		bpm.updateMainStatus("Step 1 of 5 - Preparation");
+		bpm.updateSubStatus("Fetching POs from database...");
+		
 		try {
-			Pos = PO.getPos(PoNumbers, PoType);
+
+			Callable<Object> clbl = new Callable<Object>() {
+				@Override
+				public Object call() throws Exception {
+					return PO.getPos(PoNumbers, PoType);
+				}
+			};
+			
+			Future<Object> ftr = BThread.addCompService(clbl);
+			while (!ftr.isDone()) {
+				BThread.sleepSeconds(1);
+				if (KillSwitch.isOn()) {
+					ftr.cancel(true);
+					return kill();
+				}
+			}
+
+			Pos = (List<PO>) ftr.get();
+			
 		} catch (Exception exc) {
-			JLog.error("PO Fetch Error: " + exc.getMessage());
-			throw exc;
+			
+			JLog.printStackTrace(exc);
+			bpm.updateSubStatus("PO Fetch Error" + exc.getMessage());
+			notifyListeners(exc);
 		}
 		
 		if (Pos.size() == 0) {
-
-			ChangeEvent e = new ChangeEvent("Done");
-			for (ChangeListener l : listeners)
-				l.stateChanged(e);
-			
+			bpm.updateSubStatus("No POs Fetched. Please check po numbers");
+			notifyListeners("NoPoResult");
 			return null;
 		}
-
-		JLog.debug("Preparing Jigs...");		
-		for (PO po : Pos)
-			Jig.addPo(po);
-		JLog.debug(Jig.getJigs().size() + " jig/s prepared");
+		
+		if (KillSwitch.isOn())
+			return kill();
 
 		
 		//
 		// RAW IMAGE DOWNLOADS
 		//
-		JLog.debug("Downloading Images...");
+		bpm.reset();
+		bpm.updateMainStatus("Step 2 of 5 - Images Download");
+		
 		for (PO po : Pos)
 			Downloader.addToQueue(po.getSku());
 		
-		// Wait for downloader to finish
 		while (Downloader.isRunning()) {
 			BThread.sleepSeconds(1);
+			if (KillSwitch.isOn()) {
+				Downloader.stop();
+				return kill();
+			}
 		}
+		
+		Map<String, Exception> downloadErrors = Downloader.getErrors();
 
 		for (Future<Object> f : Downloader.getFutures()) {
 			
-			try {
+			try {		
+				
 				f.get();
+				
 			} catch (ExecutionException ex1) {
-				JLog.error("ExecutionException:");
-				JLog.error(ex1.getCause().getMessage());
+				
+				JLog.printStackTrace(ex1.getCause());
+				bpm.updateSubStatus("Downloader Error: " + System.lineSeparator() + ex1.getCause().getMessage());
+				
 			} catch (InterruptedException ex2) {
-				JLog.error(ex2.getMessage());
+				
+				JLog.printStackTrace(ex2);
+				bpm.updateSubStatus("Downloader Error: " + System.lineSeparator() + ex2.getMessage());
 			}
 		}
-		Downloader.reset();
-		JLog.debug("Downloads done");
+		
+		bpm.updateSubStatus("Downloads Done");
+		
+		if (KillSwitch.isOn())
+			return kill();
 		
 
 		//
 		// HIGHRES REPLICATION
 		//
-		JLog.debug("Replication started");
-		for (Jig jig : Jig.getJigs()) {
-			for (Sku sku : jig.getSkus())
-				HighResReplicator.addToQueue(sku);
+		bpm.reset();
+		bpm.updateMainStatus("Step 3 of 5 Highres Replication");
+
+		for (PO po : Pos) {
+			if (!downloadErrors.containsKey(po.getSku().getSku()))
+				HighResReplicator.addToQueue(po.getSku());
 		}
 		
 		// Wait for replication to finish
-		while (HighResReplicator.isRunning())
+		while (HighResReplicator.isRunning()) {
 			BThread.sleepSeconds(1);
-		
-		for (Future<Object> f : HighResReplicator.getFutures()) {
-			try {
-				f.get();
-			} catch (ExecutionException exc) {
-				JLog.error("Execution Exception:");
-				JLog.error(exc.getCause().getMessage());
-			} catch (Exception exc) {
-				JLog.error(exc.getMessage());
+			if (KillSwitch.isOn()) {
+				HighResReplicator.stop();
+				return kill();
 			}
 		}
-		HighResReplicator.reset();
-		JLog.debug("Replication done");
+		
+		Map<String, Exception> replicationErrors = HighResReplicator.getErrors();
+		
+		for (Future<Object> f : HighResReplicator.getFutures()) {
+			
+			try {
+				
+				f.get();
+				
+			} catch (ExecutionException ex1) {
+				
+				JLog.printStackTrace(ex1.getCause());
+				bpm.updateSubStatus("Replication Error: " + System.lineSeparator() + ex1.getCause().getMessage());
+				
+			} catch (InterruptedException ex2) {
+				
+				JLog.printStackTrace(ex2);
+				bpm.updateSubStatus("Replication Error: " + System.lineSeparator() + ex2.getMessage());
+			}
+		}
+		
+		bpm.updateSubStatus("Replication done");
+
+		
+		if (KillSwitch.isOn())
+			return kill();
+
+
+		bpm.reset();
+		bpm.updateMainStatus("Step 4 of 5 Jigs Render");
+		bpm.updateSubStatus("Preparing jigs...");
+		
+		try {
+			
+			for (PO po : Pos) {
+				if (!downloadErrors.containsKey(po.getSku().getSku())
+						&& !replicationErrors.containsKey(po.getSku().getSku())) {					
+					Jig.addPo(PoLocation, po);
+				}
+			}
+			
+		} catch (Exception exc) {
+
+			JLog.printStackTrace(exc);
+			bpm.updateMainStatus("Jig Preparation Error");
+			bpm.updateSubStatus(exc.getMessage());
+			notifyListeners(exc);
+			return null;
+		}
 		
 		
 		//
 		// RENDERING / JIG PLOT
 		//
-		JLog.debug("Render started");
-		for (Jig jig : Jig.getJigs())
-			Renderer.addToQueue(jig);
+		for (String gc : Jig.getJigs().keySet()) {
+			for (Jig jig : Jig.getJigs().get(gc))
+				Renderer.addToQueue(jig);
+		}
 		
 		// Wait for render to finish
-		while (Renderer.isRunning())
+		while (Renderer.isRunning()) {
 			BThread.sleepSeconds(1);
+			if (KillSwitch.isOn()) {
+				Renderer.stop();
+				return kill();
+			}
+		}
 	
 		for (Future<Object> f : Renderer.getFutures()) {
 			
 			try {
+				
 				f.get();
+				
 			} catch (ExecutionException ex1) {
-				JLog.error("ExecutionException:");
-				JLog.error(ex1.getCause().getMessage());
+				
+				JLog.printStackTrace(ex1.getCause());
+				bpm.updateMainStatus("Render Error");
+				bpm.updateSubStatus(ex1.getCause().getMessage());
+				notifyListeners(ex1.getCause());
+				return null;
+				
 			} catch (InterruptedException ex2) {
-				JLog.error(ex2.getMessage());
+				
+				JLog.printStackTrace(ex2);
+				bpm.updateMainStatus("Render Error");
+				bpm.updateSubStatus(ex2.getMessage());
+				notifyListeners(ex2);
+				return null;
 			}
+			
+		}		
+		
+
+		//
+		// CLEAN UP
+		//
+		bpm.updateMainStatus("Step 5 of 5 - Cleanup");
+		bpm.updateSubStatus("Deleting temporary files...");
+		FloorManager.clean();
+		
+		bpm.updateMainStatus("Render Completed");
+		bpm.updateSubStatus("");
+		
+		
+		if (replicationErrors.size() > 0 || downloadErrors.size() > 0) {
+
+			Map<String, String> errors = new HashMap<>();
+			for (Entry<String, Exception> err : downloadErrors.entrySet()) {
+				errors.put(err.getKey(), "Download"
+					+ System.lineSeparator() + err.getValue().getMessage());
+			}
+			
+			for (Entry<String, Exception> err : replicationErrors.entrySet()) {
+				if (errors.containsKey(err.getKey())) {
+					errors.put(
+						err.getKey(),
+						errors.get(err.getKey()) + System.lineSeparator()
+							+ "Replication" + System.lineSeparator()
+							+ err.getValue().getMessage()
+					);
+				}
+				else {
+					errors.put(err.getKey(), err.getValue().getMessage());
+				}
+			}
+			
+			notifyListeners(errors);
 		}
-		Renderer.reset();
-		JLog.debug("Render done");
+		else {
+			
+			notifyListeners("RenderDone");
+		}
 		
-		for (ChangeListener l : listeners)
-			l.stateChanged(new ChangeEvent("Done"));
-		
+		reset();
 		return null;
+	}
+	
+	private Object kill()  {
+
+		bpm.updateMainStatus("Stopped");
+		bpm.updateSubStatus("Cleaning up");
+		notifyListeners(new KillSwitchException());
+		FloorManager.clean();
+		return null;
+	}
+	
+	private void notifyListeners(Object obj) {
+
+		for (ChangeListener l : listeners)
+			l.stateChanged(new ChangeEvent(obj));
 	}
 }
