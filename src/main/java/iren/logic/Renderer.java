@@ -238,7 +238,7 @@ public class Renderer implements Callable<Object> {
 			List<String> skuPos = new ArrayList<>();
 			String skuPoName = "";
 			for(Sku sku : jig.getSkus()) {
-				String skuPo = sku.getDevice() + "[" + Integer.parseInt(sku.getPoNumber()) + "]";
+				String skuPo = sku.getDevice();
 				if (!skuPos.contains(skuPo)) {
 					skuPos.add(skuPo);
 					if (skuPoName.length() > 0)
@@ -248,9 +248,9 @@ public class Renderer implements Callable<Object> {
 			}
 			
 			String outDir = BPath.fixSeparator(BProp.get("outputDir"));
-			String imagePath = outDir + skuPoName + "_" + jig.getGroupCode() + "_" + jig.getIndex() + ".tif";
+			String imagePath = outDir + skuPoName + "_" + jig.getGroupCode() + "_" + jig.getIndex() + "-" + jig.getSkus().size() + ".tif";
 			BImage.saveImage(bimg, "TIFF", imagePath);
-			imagePath = outDir + skuPoName + "_"+ jig.getGroupCode() + "_" + jig.getIndex() + "-W.tif";
+			imagePath = outDir + skuPoName + "_"+ jig.getGroupCode() + "_" + jig.getIndex() + "-" + jig.getSkus().size() + "-W.tif";
 			BImage.saveImage(bimg2, "TIFF", imagePath);
 		}
 		catch (Exception e) {

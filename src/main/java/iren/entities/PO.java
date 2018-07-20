@@ -123,7 +123,8 @@ public class PO {
 			+ " WHERE"
 				+ " `amgpo`.`f_HptId` IN (" + String.join(", ", poNumbers) + ")"
 				+ " AND `POBySRN`.`PickerPH` " + picker
-			+ " GROUP BY `otx`.`Buyer_Country`, `amgline`.`f_CustomLabel`, `otx`.`f_sage_order_no`";
+			+ " GROUP BY `otx`.`Buyer_Country`, `amgline`.`f_CustomLabel`, `otx`.`f_sage_order_no`"
+			+ " ORDER BY `amgline`.`f_CustomLabel`";
 
 		List<PO> pos = new ArrayList<>();
 			

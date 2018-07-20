@@ -12,6 +12,7 @@ import java.util.Map.Entry;
 import javax.imageio.ImageIO;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
+import javax.swing.JOptionPane;
 import javax.swing.border.EmptyBorder;
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
@@ -79,6 +80,13 @@ public class StartButton extends JButton implements ActionListener, ChangeListen
 
 	@Override
 	public void actionPerformed(ActionEvent e) {
+
+		PoNumberTextArea pnta = (PoNumberTextArea) MainUI.getJComp("poNumberTextArea");
+		if (pnta.getText().length() == 0) {
+			JOptionPane.showMessageDialog(this,
+				"Please enter atleast 1 PO number", "Check Input", JOptionPane.WARNING_MESSAGE);
+			return;
+		}
 		
 		((MainUI) MainUI.frame).setControlsEnabled(false);
 		MainUI.getJComp("poNumberTextArea").setVisible(false);
@@ -88,7 +96,6 @@ public class StartButton extends JButton implements ActionListener, ChangeListen
 		PoCategoryComboBox pccb = (PoCategoryComboBox) MainUI.getJComp("poCategoryComboBox");
 		PoTypeComboBox ptcb = (PoTypeComboBox) MainUI.getJComp("poTypeComboBox");
 		PoLocationComboBox plcb = (PoLocationComboBox) MainUI.getJComp("poLocationComboBox");
-		PoNumberTextArea pnta = (PoNumberTextArea) MainUI.getJComp("poNumberTextArea");
 
 		KillSwitch.turnOff();
 		ActionSub2Panel.showButton("stop");
@@ -108,19 +115,16 @@ public class StartButton extends JButton implements ActionListener, ChangeListen
 	public void stateChanged(ChangeEvent e) {
 		
 		if (e.getSource() instanceof KillSwitchException) {
-
-			BDialog bd = new BDialog(MainUI.frame,
-					"Render Stopped", "Render has been halted");
-			bd.setVisible(true);
+			
+			JOptionPane.showMessageDialog(this, "Render stopped",
+				"Stopped", JOptionPane.INFORMATION_MESSAGE);
 			ActionSub2Panel.showButton("refresh");
 		}
 		
 		else if (e.getSource() instanceof Throwable) {
 			
 			Throwable tbl = (Throwable) e.getSource();
-			BDialog bd = new BDialog(MainUI.frame,
-				"Render Error", tbl.getMessage());
-			bd.setVisible(true);
+			JOptionPane.showMessageDialog(this, tbl.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
 			ActionSub2Panel.showButton("refresh");
 		}
 		
@@ -147,19 +151,17 @@ public class StartButton extends JButton implements ActionListener, ChangeListen
 			String result = e.getSource().toString();
 			
 			if (result.equals("RenderDone")) {
-				
-				BDialog bd = new BDialog(MainUI.frame,
-					"Render Complete", "Render finished without errors");
-				bd.setVisible(true);
+
+				JOptionPane.showMessageDialog(this, 
+					"Render finished without errors", "Render Complete", JOptionPane.INFORMATION_MESSAGE);
 				ActionSub2Panel.showButton("refresh");
 				
 			}
 			else if (result.equals("NoPoResult")) {
 
 				ActionSub2Panel.refresh();
-				BDialog bd = new BDialog(MainUI.frame,
-					"No Result", "No result for input PO. Please double check PO Numbers");
-				bd.setVisible(true);
+				JOptionPane.showMessageDialog(this,
+					"No result for input PO. Please double check PO Numbers", "No Result", JOptionPane.ERROR_MESSAGE);
 				ActionSub2Panel.refresh();
 			}
 		}

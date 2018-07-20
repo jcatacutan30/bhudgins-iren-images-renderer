@@ -1,10 +1,13 @@
 package iren;
 
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
-import java.net.URISyntaxException;
+import java.io.InputStream;
+import java.nio.file.Paths;
+import java.util.Properties;
 
 import iren.ui.MainUI;
-import hudgins.bobby.application.Installation;
 import hudgins.bobby.data.BProp;
 import hudgins.bobby.logging.JLog;
 
@@ -16,7 +19,11 @@ public class Iren {
 	
 		try {
 			
-			checkInstallation();
+			if (args.length == 0)
+				JLog.error("Missing application parameters");
+			
+			BProp.loadProperties(Paths.get(args[0], "config.properties"));
+			updateConfig(args[0]);
 			
 			jcifs.Config.setProperty("jcifs.smb.client.disablePlainTextPasswords","false");
 			
@@ -29,30 +36,19 @@ public class Iren {
 		}
 	}
 	
-	private static void checkInstallation() throws Exception {
-
-		try {
-			Installation.setApplication(Iren.class);
-			Installation.install();
-		} catch (IOException | URISyntaxException exc) {
-			throw new Exception("Installation error: " + exc.getMessage());
-		}
+	public static void updateConfig(String appPath) throws IOException {
 		
-		try {
-			
-			BProp.loadProperties();
-			
-			try {
-				Installation.update(BProp.get("updateServer"), BProp.get("applicationVersion"));
-			}
-			catch (Exception exc) {
-				JLog.error("Update Error");
-				JLog.printStackTrace(exc);
-			}
-			
-		} catch (IOException e) {
-			throw new Exception("Unable to load application properties. " + e.getMessage());
-		}
+		InputStream is = new FileInputStream(BProp.getPath().toString());
+		Properties tmpProp = new Properties();
+		tmpProp.load(is);
+		is.close();
+		
+		if (Paths.get(tmpProp.get("downloadDir").toString()).isAbsolute())
+			return;
+		
+		BProp.update("downloadDir", Paths.get(appPath, tmpProp.getProperty("downloadDir")).toString() + File.separator);
+		BProp.update("replicationDir", Paths.get(appPath, tmpProp.getProperty("replicationDir")).toString() + File.separator);
+		BProp.update("outputDir", Paths.get(appPath, tmpProp.getProperty("outputDir")).toString() + File.separator);
 	}
 
 }

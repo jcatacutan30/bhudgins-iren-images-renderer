@@ -106,6 +106,7 @@ public class Facilitator implements Callable<Object> {
 
 			Pos = (List<PO>) ftr.get();
 			
+			
 		} catch (Exception exc) {
 			
 			JLog.printStackTrace(exc);
