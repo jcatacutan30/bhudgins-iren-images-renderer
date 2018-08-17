@@ -1,5 +1,6 @@
 package iren.entities;
 
+import java.awt.Dimension;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -89,5 +90,9 @@ public class JigDeviceMeasure {
 		}
 		
 		Database.close(con, rs);
+	}
+
+	public Dimension getSize() {
+		return new Dimension(getWidth(), getHeight());
 	}
 }

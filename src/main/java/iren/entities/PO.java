@@ -83,7 +83,22 @@ public class PO {
 		else if (poType == PO.TYPE_FL)
 			picker = "= 'Florida'";
 		
-		String query = picker;
+		String query = "SELECT" 
+				+ " `otx`.`f_sage_order_no` AS `SageOrderNumber`," 
+				+ " `POBySRN`.`ItemCode`AS `CustomLabel`,"
+				+ " IFNULL(SUM(`otx`.`Quantity`), SUM(`POBySRN`.`LineQuantity`)) AS `Quantity`,"
+				+ " `otx`.`Buyer_Country` AS `BuyerCountry`,"
+				+ " `POBySRN`.`DateTimeCreated` AS `PoDate`,"
+				+ " `POBySRN`.`PONumber`,"
+				+ " `POBySRN`.`SalesRecordNumber`"
+			+ " FROM `POBySRN`"
+			+ " INNER JOIN `order_tracker_xls` AS `otx`"
+				+ " ON `POBySRN`.`SalesRecordNumber` = `otx`.`Sales_Record_Number`"
+			+ " WHERE"
+				+ " `POBySRN`.`PONumber` IN (" + String.join(", ", poNumbers) + ")"
+				+ " AND `POBySRN`.`PickerPH` " + picker
+			+ " GROUP BY `otx`.`Buyer_Country`, `otx`.`Custom_Label`, `otx`.`Sales_Record_Number`"
+			+ " ORDER BY SUBSTRING_INDEX(`POBySRN`.`ItemCode`, '-',-2);";
 
 		List<PO> pos = new ArrayList<>();
 
@@ -110,9 +125,9 @@ public class PO {
 				+ " IFNULL(SUM(`POBySRN`.`LineQuantity`), SUM(`amgline`.`f_Quantity`)) AS `Quantity`,"
 				+ " IFNULL(`otx`.`Buyer_Country`, 'United Kingdom') AS `BuyerCountry`,"
 				+ " `amgpo`.`f_DateAdded` AS `PoDate`,"
-				+ " `amgline`.`f_SageServer` AS `Site`,"
-				+ " `POBySRN`.`SalesRecordNumber` AS `SalesRecordNumber`,"
-				+ " `POBySRN`.`LineQuantity` AS `Qty`"
+				// + " `amgline`.`f_SageServer` AS `Site`,"
+				+ " `POBySRN`.`SalesRecordNumber`"
+				// + " `POBySRN`.`LineQuantity` AS `Qty`"
 			+ " FROM t_amalgamated_po AS `amgpo`"
 			+ " INNER JOIN t_amalgamated_po_line AS `amgline`"
 				+ " ON `amgpo`.f_HptId = `amgline`.f_HptId"

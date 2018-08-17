@@ -150,6 +150,7 @@ public class HighResReplicator implements Callable<Object> {
 		bpm.updateSubStatus(sku.getSku());
 		String imagePath = BPath.fixSeparator(BProp.get("downloadDir")) + sku.getRawImagePath().toString();
 		BufferedImage img = ImageIO.read(new File(imagePath));
+		// BufferedImage img = BImage.load(Paths.get(imagePath));
 		
 		if (img == null) {
 			bpm.updateSubStatus("Unable to load image: " + imagePath);
@@ -192,7 +193,7 @@ public class HighResReplicator implements Callable<Object> {
 				int logoXPos = logoPosn.x;
 
 				if (sku.getLogoForegroundColor() != null)
-					logoImg = BImage.colorOverlay(logoImg, sku.getLogoForegroundColor());
+					logoImg = BImage.colorOverlay(logoImg, sku.getLogoForegroundColor(), sku.isFloating());
 				
 				if (sku.getLogoBackgroundColor() != null || sku.isFloating()) {
 					
@@ -215,7 +216,7 @@ public class HighResReplicator implements Callable<Object> {
 			throw e;
 		}
 
-		BImage.saveImage(image, extension, path);
+		BImage.saveImage(image, extension, path, sku.isFloating());
 		FloorManager.addToQueue(Paths.get(path));
 	}
 

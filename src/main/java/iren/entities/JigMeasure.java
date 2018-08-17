@@ -27,6 +27,8 @@ public class JigMeasure {
 		>
 	> details = new HashMap<>();
 	
+	private String manufacturer;
+	
 	private Dimension size;
 	private Point margin;
 	private Point offset;
@@ -34,8 +36,9 @@ public class JigMeasure {
 	private int rotation;
 	
 	
-	public JigMeasure(Dimension s, Point m, Point o, Point ic, int rot) {
+	public JigMeasure(String mf, Dimension s, Point m, Point o, Point ic, int rot) {
 		
+		manufacturer = mf;
 		size = s;
 		margin = m;
 		offset = o;
@@ -61,6 +64,10 @@ public class JigMeasure {
 	
 	public int getRotation() {
 		return rotation;
+	}
+	
+	public String getManufacturer() {
+		return manufacturer;
 	}
 
 	public static Map<Integer, JigMeasure> get(String mf, String prod, String gc) throws Exception {
@@ -122,7 +129,7 @@ public class JigMeasure {
 			Point ic = new Point(
 				rs.getInt("CountX"), rs.getInt("CountY"));
 			
-			JigMeasure jm = new JigMeasure(s, m, o, ic, rs.getInt("Rotation"));
+			JigMeasure jm = new JigMeasure(mf, s, m, o, ic, rs.getInt("Rotation"));
 			details.get(mf).get(pd).get(gc).put(rs.getInt("JigIndex"), jm);
 		}
 		

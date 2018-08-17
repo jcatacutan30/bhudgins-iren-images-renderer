@@ -142,6 +142,10 @@ public class Facilitator implements Callable<Object> {
 		}
 		
 		Map<String, Exception> downloadErrors = Downloader.getErrors();
+		for (Entry<String, Exception> error : downloadErrors.entrySet()) {
+			JLog.error(error.getKey() + " - " + error.getValue().getMessage());
+			JLog.printStackTrace(error.getValue());
+		}
 
 		for (Future<Object> f : Downloader.getFutures()) {
 			
@@ -188,6 +192,10 @@ public class Facilitator implements Callable<Object> {
 		}
 		
 		Map<String, Exception> replicationErrors = HighResReplicator.getErrors();
+		for (Entry<String, Exception> error : replicationErrors.entrySet()) {
+			JLog.error(error.getKey() + " - " + error.getValue().getMessage());
+			JLog.printStackTrace(error.getValue());
+		}
 		
 		for (Future<Object> f : HighResReplicator.getFutures()) {
 			

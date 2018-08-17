@@ -20,9 +20,11 @@ import javax.imageio.ImageIO;
 import hudgins.bobby.data.BPath;
 import hudgins.bobby.data.BProp;
 import hudgins.bobby.imaging.BImage;
+import hudgins.bobby.logging.JLog;
 import hudgins.bobby.process.BProgressMonitor;
 import hudgins.bobby.process.BThread;
 import iren.entities.Jig;
+import iren.entities.JigDeviceMeasure;
 import iren.entities.JigMeasure;
 import iren.entities.Sku;
 
@@ -141,22 +143,22 @@ public class Renderer implements Callable<Object> {
 		// DesignJig
 		//
 		BufferedImage bimg = new BufferedImage(
-			jSize.width, jSize.height, BufferedImage.TYPE_INT_ARGB);
+			jSize.width, jSize.height, BufferedImage.TYPE_INT_RGB);
 		
 		Graphics2D jg2d = bimg.createGraphics();
 		jg2d.setColor(Color.WHITE);
-		jg2d.fillRect(0, 0, bimg.getWidth(), bimg.getHeight());
+		jg2d.fillRect(0, 0, jSize.width, jSize.height);
 		
 		
 		//
 		// WhiteJig
 		//
 		BufferedImage bimg2 = new BufferedImage(
-			jSize.width, jSize.height, BufferedImage.TYPE_INT_ARGB);
+			jSize.width, jSize.height, BufferedImage.TYPE_INT_RGB);
 		
 		Graphics2D jg2d2 = bimg2.createGraphics();
 		jg2d2.setColor(Color.WHITE);
-		jg2d2.fillRect(0, 0, bimg2.getWidth(), bimg2.getHeight());
+		jg2d2.fillRect(0, 0, jSize.width, jSize.height);
 		jg2d2.setFont(jg2d2.getFont().deriveFont((float) fontSize).deriveFont(Font.BOLD));
 	    
 		
@@ -172,8 +174,12 @@ public class Renderer implements Callable<Object> {
 	    
 		for (Sku sku : jig.getSkus()) {
 			
+			JLog.debug("Jig Details");
+			JLog.debug("Items: " + jm.getItemCount().x + " x " + jm.getItemCount().y);
+			
 			if (skuCtr == jm.getItemCount().x * jm.getItemCount().y) {
 				
+				skuCtr = 0;
 				jigIndex++;
 				jm = jms.get(jigIndex);
 				
@@ -191,18 +197,20 @@ public class Renderer implements Callable<Object> {
 			String imagePath = BPath.fixSeparator(sku.getReplicatedImagePath().toString());
 			BufferedImage tmp = ImageIO.read(new File(imagePath));
 			
-			Image img = tmp;
+			JigDeviceMeasure jdm = JigDeviceMeasure.get(jm.getManufacturer(), sku.getProduct(), sku.getDevice());
+			Image img = BImage.fillSizeAndCrop(tmp, jdm.getSize(), sku.isFloating());
+			
 			if (jm.getRotation() == 90)
-				img = BImage.rotate90Degrees(tmp);
+				img = BImage.rotate90Degrees(img);
 			
 			Image white;
 			if (sku.isFloating()) {
-				white = BImage.colorOverlay(img, Color.BLACK);
+				white = BImage.colorOverlay(img, new Color(255, 170, 170), false);
 			}
 			else {
 				white = new BufferedImage(img.getWidth(null), img.getHeight(null), BufferedImage.TYPE_INT_ARGB);
 				Graphics2D gw = (Graphics2D) white.getGraphics();
-				gw.setColor(Color.BLACK);
+				gw.setColor(new Color(255, 170, 170));
 				gw.fillRect(0, 0, white.getWidth(null), white.getHeight(null));
 				gw.dispose();
 			}
@@ -216,13 +224,13 @@ public class Renderer implements Callable<Object> {
 			int stringW = jg2d2.getFontMetrics().stringWidth(sku.getDevice());
 			
 			if (sku.isFloating()) {
-				jg2d2.setColor(Color.RED);
+				jg2d2.setColor(Color.BLACK);
 				jg2d2.drawString(sku.getDevice(),
 					(imgPosX + ((img.getWidth(null) / 2) - (stringW / 2))),
 					(imgPosY + img.getHeight(null) + fontSize + 20));
 			}
 			else {
-				jg2d2.setColor(Color.CYAN);
+				jg2d2.setColor(Color.BLACK);
 				jg2d2.drawString(sku.getDevice(),
 					(imgPosX + ((img.getWidth(null) / 2) - (stringW / 2))),
 					(imgPosY + (img.getHeight(null) / 2) + (fontSize / 2)));
@@ -231,6 +239,7 @@ public class Renderer implements Callable<Object> {
 			
 			posx -= jm.getOffset().x;
 			itemx++;
+			skuCtr++;
 		} // foreach SKUs
 
 		try {
@@ -249,9 +258,9 @@ public class Renderer implements Callable<Object> {
 			
 			String outDir = BPath.fixSeparator(BProp.get("outputDir"));
 			String imagePath = outDir + skuPoName + "_" + jig.getGroupCode() + "_" + jig.getIndex() + "-" + jig.getSkus().size() + ".tif";
-			BImage.saveImage(bimg, "TIFF", imagePath);
+			BImage.saveImage(bimg, "TIFF", imagePath, false);
 			imagePath = outDir + skuPoName + "_"+ jig.getGroupCode() + "_" + jig.getIndex() + "-" + jig.getSkus().size() + "-W.tif";
-			BImage.saveImage(bimg2, "TIFF", imagePath);
+			BImage.saveImage(bimg2, "TIFF", imagePath, false);
 		}
 		catch (Exception e) {
 			

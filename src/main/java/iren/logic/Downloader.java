@@ -208,7 +208,6 @@ public class Downloader implements Callable<Object> {
 				throw new Exception("Unable to download " + sku.getSku() + " - " + path);
 		}
 		
-		JLog.debug("cache check: " + sku.getRawImagePath());
 		if (cache.contains(sku.getRawImagePath().toString()) && sku.getRawImagePath().toFile().exists())
 			return;
 		cache.add(sku.getRawImagePath().toString());
