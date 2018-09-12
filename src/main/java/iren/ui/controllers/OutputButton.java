@@ -42,10 +42,10 @@ public class OutputButton extends JButton implements ActionListener {
 		
 		if (icon != null && iconHover != null) {
 			
-			Image img = icon.getScaledInstance(15, 15, Image.SCALE_SMOOTH);
+			Image img = icon.getScaledInstance(20, 20, Image.SCALE_SMOOTH);
 			setIcon(new ImageIcon(img));
 	
-			Image imgHover = iconHover.getScaledInstance(15, 15, Image.SCALE_SMOOTH);
+			Image imgHover = iconHover.getScaledInstance(20, 20, Image.SCALE_SMOOTH);
 			setRolloverIcon(new ImageIcon(imgHover));
 		}
 		else {

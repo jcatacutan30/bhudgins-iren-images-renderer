@@ -1,6 +1,8 @@
 package iren.logic;
 
 import java.awt.AlphaComposite;
+import java.awt.Color;
+import java.awt.Composite;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.Image;
@@ -25,24 +27,26 @@ import hudgins.bobby.imaging.BImage;
 import hudgins.bobby.process.BProgressMonitor;
 import hudgins.bobby.process.BThread;
 import iren.entities.Sku;
+import iren.entities.Product;
 import iren.entities.ReplicationMeasure;
 
 public class HighResReplicator implements Callable<Object> {
 
-	private Sku sku;
+	protected Sku sku;
+	protected String poLocation;
 	
-	private static ConcurrentLinkedQueue<HighResReplicator> replicators = new ConcurrentLinkedQueue<>();
-	private static int running = 0;
-	private static boolean isRunning = false;
+	protected static ConcurrentLinkedQueue<HighResReplicator> replicators = new ConcurrentLinkedQueue<>();
+	protected static int running = 0;
+	protected static boolean isRunning = false;
 	
-	private static List<Future<Object>> futures = new ArrayList<>();
-	private static Map<String, Exception> errors = new HashMap<>();
+	protected static List<Future<Object>> futures = new ArrayList<>();
+	protected static Map<String, Exception> errors = new HashMap<>();
 	
-	private static BProgressMonitor bpm;
+	protected static BProgressMonitor bpm;
 	
-	public static void addToQueue(Sku sku) {
+	public static void addToQueue(Sku sku, String poLoc) {
 		
-		replicators.add(new HighResReplicator(sku));
+		replicators.add(new HighResReplicator(sku, poLoc));
 		bpm.incrementTotalProgress();
 		
 		if (!isRunning)
@@ -69,7 +73,7 @@ public class HighResReplicator implements Callable<Object> {
 		return futures;
 	}
 	
-	private static void run() {
+	protected static void run() {
 		
 		isRunning = true;
 		
@@ -115,7 +119,7 @@ public class HighResReplicator implements Callable<Object> {
 		return isRunning;
 	}
 
-	private static void checkIfAllDone() {
+	protected static void checkIfAllDone() {
 		
 		if (running == 0 && replicators.size() == 0) {
 			
@@ -123,16 +127,22 @@ public class HighResReplicator implements Callable<Object> {
 		}
 	}
 	
-	public HighResReplicator(Sku s) {
+	public HighResReplicator(Sku s, String poLoc) {
 		sku = s;
+		poLocation = poLoc;
 	}
 
 	@Override
 	public Object call() throws Exception {
 
 		try {
+
+			bpm.updateSubStatus(sku.getSku());
 			
-			replicate();
+			if (sku.getProduct().equals(Product.LEATHER_WALLET))
+				LeatherReplicator.replicate(sku, poLocation);
+			else
+				replicate();
 			
 		} catch (Exception exc) {
 			
@@ -145,12 +155,10 @@ public class HighResReplicator implements Callable<Object> {
 		return null;
 	}
 	
-	private void replicate() throws Exception {
+	protected void replicate() throws Exception {
 		
-		bpm.updateSubStatus(sku.getSku());
 		String imagePath = BPath.fixSeparator(BProp.get("downloadDir")) + sku.getRawImagePath().toString();
 		BufferedImage img = ImageIO.read(new File(imagePath));
-		// BufferedImage img = BImage.load(Paths.get(imagePath));
 		
 		if (img == null) {
 			bpm.updateSubStatus("Unable to load image: " + imagePath);
@@ -179,6 +187,10 @@ public class HighResReplicator implements Callable<Object> {
 			// Attach Head Case logo if applicable
 			if (sku.hasLogo()) {
 				
+				BufferedImage tmpImg = new BufferedImage(image.getWidth(null), image.getHeight(null), BufferedImage.TYPE_INT_ARGB);
+				tmpImg.getGraphics().drawImage(image, 0, 0, null);
+				image = tmpImg;
+				
 				Graphics2D g = (Graphics2D) image.getGraphics();
 				
 				String logoPath = "/hc-logo-1.png";
@@ -193,17 +205,22 @@ public class HighResReplicator implements Callable<Object> {
 				int logoXPos = logoPosn.x;
 
 				if (sku.getLogoForegroundColor() != null)
-					logoImg = BImage.colorOverlay(logoImg, sku.getLogoForegroundColor(), sku.isFloating());
-				
+					logoImg = BImage.colorOverlay(logoImg, sku.getLogoForegroundColor(), true);
+
 				if (sku.getLogoBackgroundColor() != null || sku.isFloating()) {
+
+					Composite cmp = g.getComposite();
 					
-					if (sku.isFloating())
+					if (sku.isFloating()) {
 						g.setComposite(AlphaComposite.Clear);
+						g.setColor(Color.RED);
+					}
+					else {
+						g.setColor(sku.getLogoBackgroundColor());
+					}
 					
-					g.setColor(sku.getLogoBackgroundColor());
 					g.fillRect(logoXPos, logoYPos, logoImg.getWidth(null), logoImg.getHeight(null));
-					
-					g.setComposite(AlphaComposite.SrcOver);
+					g.setComposite(cmp);
 				}
 				
 				g.drawImage(logoImg, logoXPos, logoYPos, null);

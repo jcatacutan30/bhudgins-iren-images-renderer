@@ -22,6 +22,9 @@ import hudgins.bobby.data.BProp;
 import hudgins.bobby.logging.JLog;
 import hudgins.bobby.process.BProgressMonitor;
 import hudgins.bobby.process.BThread;
+import iren.entities.CustomCase;
+import iren.entities.PO;
+import iren.entities.Product;
 import iren.entities.RawSizes;
 import iren.entities.ReplicationMeasure;
 import iren.entities.Sku;
@@ -29,7 +32,7 @@ import iren.entities.Sku;
 
 public class Downloader implements Callable<Object> {
 	
-	private static ConcurrentLinkedQueue<Sku> queue = new ConcurrentLinkedQueue<>();
+	private static ConcurrentLinkedQueue<PO> queue = new ConcurrentLinkedQueue<>();
 	private static List<String> cache = new ArrayList<>();
 	private static Map<String, Exception> errors = new HashMap<>();
 	
@@ -65,9 +68,9 @@ public class Downloader implements Callable<Object> {
 		reset();
 	}
 	
-	public static void addToQueue(Sku sku) {
+	public static void addToQueue(PO po) {
 		
-		queue.add(sku);
+		queue.add(po);
 		bpm.incrementTotalProgress();
 		
 		int maxThreads = Integer.parseInt(BProp.get("maxDownloadThreads"));
@@ -127,14 +130,14 @@ public class Downloader implements Callable<Object> {
 
 	private void processDownload() throws Throwable {
 		
-		Sku sku = queue.remove();
+		PO po = queue.remove();
 		
 		int retries = 5;
 		while (true) {
 			
 			try {
 				
-				saveImage(sku);
+				saveImage(po);
 				break;
 			
 			} catch (Exception e) {
@@ -143,8 +146,8 @@ public class Downloader implements Callable<Object> {
 				retries--;
 				
 				if (retries == 0) {
-					bpm.updateSubStatus("Unable to download " + sku.getSku());
-					errors.put(sku.getSku(), e);
+					bpm.updateSubStatus("Unable to download " + po.getSku().getSku());
+					errors.put(po.getSku().getSku(), e);
 				}
 				else
 					BThread.sleepSeconds(2);
@@ -153,46 +156,52 @@ public class Downloader implements Callable<Object> {
 		
 	}
 	
-	/*
-	private boolean fileExists(String path) throws MalformedURLException, SmbException {
-	
-		path = Helper.convertPathToSmb(path);
+	private void saveImage(PO po) throws Throwable {
 		
-		try {
-			
-			SmbFile sfile = new SmbFile(path, Helper.getSmbAuthentication());
-			
-			if (sfile.exists() && sfile.isFile() && sfile.canRead())
-				return true;
-			return false;
-			
-		} catch (Exception e) {
-			
-			bpm.updateSubStatus("File existence check error: " + e.getMessage());
-			return false;
-		}
-	}
-	*/
-	
-	private void saveImage(Sku sku) throws Throwable {
-		
+		Sku sku = po.getSku();
 		bpm.updateSubStatus(sku.getSku());
 		
 		String extension = ".jpg";
 		if (sku.isFloating())
 			extension = ".png";
 		
-		RawSizes rsz = ReplicationMeasure.get(sku).getRawSizes();
+		RawSizes rsz = null;
+		String imagePath1 = null;
+		String imagePath2 = null;
 		
-		// Use slashes since this will be used as a URL
-		String imagePath1 = sku.getFamily() + "/" + sku.getDesign() + "/"
-				+ rsz.getWidthCategory() + "-" + rsz.getDesignCategoryUpdated(sku) + extension;
-		String imagePath2 = sku.getFamily() + "/" + sku.getDesign() + "/"
-				+ rsz.getWidthCategory() + "-" + rsz.getDesignCategory(sku) + extension;
+	
+		if (sku.getProduct().equals(Product.LEATHER_WALLET)) {
+			
+			imagePath1 = sku.getFamily() + "/" + sku.getDesign() + "/"
+					+ sku.getProduct() + "-" + sku.getColor() + "-"
+					+ sku.getDevice() + extension;
+			imagePath2 = imagePath1;
+		}
+		else {
+			
+			rsz = ReplicationMeasure.get(sku).getRawSizes();
+			imagePath1 = sku.getFamily() + "/" + sku.getDesign() + "/"
+					+ rsz.getWidthCategory() + "-" + rsz.getDesignCategoryUpdated(sku) + extension;
+			imagePath2 = sku.getFamily() + "/" + sku.getDesign() + "/"
+					+ rsz.getWidthCategory() + "-" + rsz.getDesignCategory(sku) + extension;
+		}
+		
 		
 		sku.setRawImagePath(Paths.get(imagePath1));
-		String path = BProp.get("imgPath") + imagePath1;
+		String basePath = BProp.get("imgPath");
 		
+		if (sku.isCustomCase()) {
+			basePath = BProp.get("ccaseImgPath");
+			
+			imagePath1 = CustomCase.getImagePath(po.getSrn());
+			if (imagePath1.startsWith("http"))
+				basePath = "";
+			
+			imagePath2 = imagePath1;
+		}
+		
+
+		String path = basePath + imagePath1;
 		url = new URL(path);
 		HttpURLConnection huc =  (HttpURLConnection) url.openConnection();
 		huc.setRequestMethod("HEAD");
@@ -200,7 +209,7 @@ public class Downloader implements Callable<Object> {
 		if (huc.getResponseCode() != HttpURLConnection.HTTP_OK) {
 
 			sku.setRawImagePath(Paths.get(imagePath2));
-			path = BProp.get("imgPath") + imagePath2;
+			path = basePath + imagePath2;
 			url = new URL(path);
 			huc =  (HttpURLConnection) url.openConnection();
 
@@ -229,90 +238,7 @@ public class Downloader implements Callable<Object> {
 		}
 	    in.close();
 	}
-	
-	/*
-	private void _saveImage(Sku sku) throws Exception {
-		
-		bpm.updateSubStatus(sku.getSku());
-		
-		String extension = ".jpg";
-		if (sku.isFloating())
-			extension = ".png";
-		
-		RawSizes rsz = ReplicationMeasure.get(sku).getRawSizes();
-		
-		String imagePath1 = sku.getFamily() + File.separator + sku.getDesign() + File.separator
-			+ rsz.getWidthCategory() + "-" + rsz.getDesignCategoryUpdated(sku) + extension;
-		String imagePath2 = sku.getFamily() + File.separator + sku.getDesign() + File.separator
-				+ rsz.getWidthCategory() + "-" + rsz.getDesignCategory(sku) + extension;
-		
-		
-		String path = "192.168.20.184" + File.separator + "Images"
-			+ File.separator + "RawImages" + File.separator + imagePath1;
-		sku.setRawImagePath(Paths.get(imagePath1));
 
-		if (!fileExists(path)) {
-			path = "192.168.20.184" + File.separator + "Images"
-				+ File.separator + "RawImages" + File.separator + imagePath2;
-			sku.setRawImagePath(Paths.get(imagePath2));
-			
-			if (!fileExists(path)) {
-				path = "192.168.20.184" + File.separator + "Images2"
-					+ File.separator + "RawImages" + File.separator + imagePath1;
-				sku.setRawImagePath(Paths.get(imagePath1));
-
-				if (!fileExists(path)) {
-					path = "192.168.20.184" + File.separator + "Images2"
-						+ File.separator + "RawImages" + File.separator + imagePath2;
-					sku.setRawImagePath(Paths.get(imagePath2));
-				}
-			}
-		}
-		
-		if (!fileExists(path))
-			throw new Exception("File does not exist. " + sku.getSku() + " - " + path);
-		
-		
-		File dest = new File(BPath.fixSeparator(BProp.get("downloadDir")) + sku.getRawImagePath());
-		
-		if (cache.contains(path) || (dest.exists() && dest.isFile() && dest.canRead()))
-			return;
-		
-		Path dstPath = Paths.get(FilenameUtils.getFullPath(dest.getPath()));
-		Files.createDirectories(dstPath);
-		
-		SmbFile sourceSmb = new SmbFile(
-			Helper.convertPathToSmb(path),
-			Helper.getSmbAuthentication()
-		);
-		
-		// Copy File
-		InputStream is = null;
-	    OutputStream os = null;
-	    
-	    try {
-
-	        os = new FileOutputStream(dest);
-			is = sourceSmb.getInputStream();
-	        
-	        byte[] buffer = new byte[1024 * 1024 * 1024];
-	        int length;
-	        while ((length = is.read(buffer)) > 0) {
-	            os.write(buffer, 0, length);
-	        }
-	        
-	        is.close();
-	        os.close();
-	        
-	    } catch (Exception e) {
-
-	        is.close();
-	        os.close();
-    		throw new Exception("File copy error: " + e.getMessage());
-	    }
-
-	}
-	*/
 
 	public static void setProgressMonitor(BProgressMonitor b) {
 		bpm = b;

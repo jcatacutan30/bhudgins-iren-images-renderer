@@ -27,12 +27,13 @@ public class Facilitator implements Callable<Object> {
 	
 	private int PoType;
 	private String PoLocation;
+	private boolean IsCombi;
 	private List<String> PoNumbers;
 	private List<PO> Pos;
 	private List<ChangeListener> listeners = new ArrayList<>();
 	private BProgressMonitor bpm;
 
-	public Facilitator(String poCategory, String poType, String poLocation, String pos) {
+	public Facilitator(boolean isAmg, boolean isCombi, String poType, String poLocation, String pos) {
 		
 		reset();
 
@@ -44,8 +45,10 @@ public class Facilitator implements Callable<Object> {
 
 		PoLocation = poLocation;
 		
-		if (poCategory.equals("Amalgamated"))
+		if (isAmg)
 			PoType -= 3;
+		
+		IsCombi = isCombi;
 		
 		PoNumbers = Arrays.asList(pos.split("\\s+"));
 		
@@ -131,7 +134,7 @@ public class Facilitator implements Callable<Object> {
 		bpm.updateMainStatus("Step 2 of 5 - Images Download");
 		
 		for (PO po : Pos)
-			Downloader.addToQueue(po.getSku());
+			Downloader.addToQueue(po);
 		
 		while (Downloader.isRunning()) {
 			BThread.sleepSeconds(1);
@@ -178,8 +181,11 @@ public class Facilitator implements Callable<Object> {
 		bpm.updateMainStatus("Step 3 of 5 Highres Replication");
 
 		for (PO po : Pos) {
-			if (!downloadErrors.containsKey(po.getSku().getSku()))
-				HighResReplicator.addToQueue(po.getSku());
+			
+			if (downloadErrors.containsKey(po.getSku().getSku()))
+				continue;
+			
+			HighResReplicator.addToQueue(po.getSku(), PoLocation);
 		}
 		
 		// Wait for replication to finish
@@ -231,7 +237,7 @@ public class Facilitator implements Callable<Object> {
 			for (PO po : Pos) {
 				if (!downloadErrors.containsKey(po.getSku().getSku())
 						&& !replicationErrors.containsKey(po.getSku().getSku())) {					
-					Jig.addPo(PoLocation, po);
+					Jig.addPo(PoLocation, po, IsCombi);
 				}
 			}
 			

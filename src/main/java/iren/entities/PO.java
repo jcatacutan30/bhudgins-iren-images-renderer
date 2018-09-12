@@ -28,7 +28,7 @@ public class PO {
 	private String Srn;
 	private String Son;
 	
-	public PO(String sku, int qty, String ctry, Date dte, String pon, String srn, String son) {
+	public PO(String sku, int qty, String ctry, Date dte, String pon, String srn, String son) throws Exception {
 		
 		Sku = new Sku(sku, pon);
 		Quantity = qty;
@@ -67,7 +67,7 @@ public class PO {
 		return Son;
 	}
 	
-	public static List<PO> getPos(List<String> poNumbers, int poType) throws SQLException {
+	public static List<PO> getPos(List<String> poNumbers, int poType) throws Exception {
 				
 		if (poType == 1 || poType == 2 || poType == 3)
 			return getByAmalgamation(poNumbers, poType);
@@ -110,7 +110,7 @@ public class PO {
 		return pos;
 	}
 	
-	private static List<PO> getByAmalgamation(List<String> poNumbers, int poType) throws SQLException {
+	private static List<PO> getByAmalgamation(List<String> poNumbers, int poType) throws Exception {
 		
 		String picker = "NOT IN ('UK', 'Florida')";
 		if (poType == PO.TYPE_UK_AMG)
@@ -163,10 +163,9 @@ public class PO {
 				);
 			}
 			
-		} catch (SQLException e) {
+		} catch (Exception e) {
 			
 			Database.close(con, rs);
-			JLog.error("Exception: " + e.getMessage());
 			throw e;
 		}
 		

@@ -10,14 +10,14 @@ import org.apache.commons.lang3.SystemUtils;
 import hudgins.bobby.UI.GBC;
 import iren.ui.MainUI;
 
-public class PoTypeComboBox extends JComboBox<String> {
+public class PoCountryComboBox extends JComboBox<String> {
 	
 	/**
 	 * 
 	 */
 	private static final long serialVersionUID = -6465384729131467319L;
 
-	public PoTypeComboBox(Container parent) {
+	public PoCountryComboBox(Container parent) {
 
 		addItem("UK");
 		addItem("PH");
@@ -27,10 +27,10 @@ public class PoTypeComboBox extends JComboBox<String> {
 		if (SystemUtils.IS_OS_WINDOWS)
 			insets = new Insets(0, 5, 0, 5);
 		
-		GBC gbc = new GBC(2, 0);
+		GBC gbc = new GBC();
 		gbc.insets = insets;
 		gbc.fill = GBC.NONE;
 		
-		MainUI.addJComp(parent, this, "poTypeComboBox", gbc);
+		MainUI.addJComp(parent, this, "poCountryComboBox", gbc);
 	}
 }

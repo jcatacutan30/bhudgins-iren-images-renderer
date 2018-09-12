@@ -15,6 +15,7 @@ import hudgins.bobby.data.BProp;
 import hudgins.bobby.logging.JLog;
 import iren.ui.sections.ActionPanel;
 import iren.ui.sections.LogPanel;
+import iren.ui.sections.OptionsPanel;
 
 public class MainUI extends AbstractMainUi {
 
@@ -38,6 +39,7 @@ public class MainUI extends AbstractMainUi {
 			JLog.error(exc.getMessage());
 		}
 		
+		new OptionsPanel(this);
 		new LogPanel(this);
 		new ActionPanel(this);
 		
@@ -52,9 +54,10 @@ public class MainUI extends AbstractMainUi {
 		MainUI.getJComp("startButton").setEnabled(enabled);
 		MainUI.getJComp("settingsButton").setEnabled(enabled);
 		MainUI.getJComp("poNumberTextArea").setEnabled(enabled);
-		MainUI.getJComp("poCategoryComboBox").setEnabled(enabled);
-		MainUI.getJComp("poTypeComboBox").setEnabled(enabled);
+		MainUI.getJComp("amalgamatedPoCheckBox").setEnabled(enabled);
+		MainUI.getJComp("poCountryComboBox").setEnabled(enabled);
 		MainUI.getJComp("poLocationComboBox").setEnabled(enabled);
+		MainUI.getJComp("combiCheckBox").setEnabled(enabled);
 	}
 	
 	private void addListeners() {
@@ -62,7 +65,7 @@ public class MainUI extends AbstractMainUi {
 
 			@Override
 			public void windowOpened(WindowEvent e) {
-				MainUI.getJComp("poLocationComboBox").requestFocus();
+				MainUI.getJComp("poCountryComboBox").requestFocus();
 			}
 
 			@Override

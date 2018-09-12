@@ -9,6 +9,7 @@ public class Jig {
 
 	private int index = 1;
 	private String groupCode = "";
+	private Boolean isCombi = false;
 	private List<Sku> skus = new ArrayList<>();
 	private Map<Integer, JigMeasure> measurement;
 	
@@ -17,9 +18,10 @@ public class Jig {
 		List<Jig>
 	> jigs = new HashMap<>();
 	
-	public Jig(Map<Integer, JigMeasure> jms, String gc) {
+	public Jig(Map<Integer, JigMeasure> jms, String gc, boolean ic) {
 		measurement = jms;
 		groupCode = gc;
+		isCombi = ic;
 	}
 	
 	public boolean isFull() {
@@ -45,6 +47,10 @@ public class Jig {
 		return measurement;
 	}
 	
+	public boolean isCombi() {
+		return isCombi;
+	}
+	
 	
 	/* STATIC METHODS */
 	
@@ -52,22 +58,26 @@ public class Jig {
 		return jigs;
 	}
 
-	public static void addPo(String mfg, PO po) throws Exception {
+	public static void addPo(String mfg, PO po, boolean isCombi) throws Exception {
 		
-		Map<Integer, JigMeasure> jms = JigMeasure.get(mfg, po.getSku().getProduct(), po.getSku().getDevice());
+		JigDeviceMeasure jdm = JigDeviceMeasure.get(mfg, po.getSku().getProduct(), po.getSku().getDevice());
 		
-		JigDeviceMeasure jdm = JigDeviceMeasure.get(
-			mfg, po.getSku().getProduct(), po.getSku().getDevice());
+		String groupCode = jdm.getGroupCode();
+		if (!isCombi)
+			groupCode = po.getSku().getDevice();
+		
+		Map<Integer, JigMeasure> jms = JigMeasure.get(mfg, po.getSku().getProduct(), groupCode);
+		
 		
 		if (!jigs.containsKey(jdm.getGroupCode()))
-			createJig(jdm.getGroupCode(), jms);
+			createJig(jdm.getGroupCode(), jms, isCombi);
 		
 		Jig jig = jigs.get(jdm.getGroupCode()).get(jigs.get(jdm.getGroupCode()).size() - 1);
 		
 		for (int ctr = 0; ctr < po.getQuantity(); ctr++) {
 			
 			if (jig.isFull()) {
-				createJig(jdm.getGroupCode(), jms);
+				createJig(jdm.getGroupCode(), jms, isCombi);
 				jig = jigs.get(jdm.getGroupCode()).get(jigs.get(jdm.getGroupCode()).size() - 1);
 			}
 			
@@ -76,11 +86,11 @@ public class Jig {
 		
 	}
 	
-	public static void createJig(String groupCode, Map<Integer, JigMeasure> jms) {
+	public static void createJig(String groupCode, Map<Integer, JigMeasure> jms, boolean isCombi) {
 
 		if (!jigs.containsKey(groupCode))
 			jigs.put(groupCode, new ArrayList<>());
-		jigs.get(groupCode).add(new Jig(jms, groupCode));
+		jigs.get(groupCode).add(new Jig(jms, groupCode, isCombi));
 	}
 
 	public static void reset() {

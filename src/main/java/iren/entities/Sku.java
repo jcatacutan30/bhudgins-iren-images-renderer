@@ -6,7 +6,6 @@ import java.sql.Connection;
 import java.sql.ResultSet;
 import hudgins.bobby.data.BProp;
 import hudgins.bobby.data.Database;
-import hudgins.bobby.logging.JLog;
 
 public class Sku {
 
@@ -26,18 +25,20 @@ public class Sku {
 	private Path rawImagePath;
 	private Path replicatedImagePath;
 	
+	private boolean isCustomCase;
+	
 	private String poNumber;
 	
 	// private ReplicationMeasure unitMeasure;
 	
-	public Sku (String s, String p) {
+	public Sku (String s, String p) throws Exception {
 		
 		this(s);
 		poNumber = p;
 	}
 	
 
-	public Sku (String s) {
+	public Sku (String s) throws Exception {
 		
 		sms = s.split("-");
 		
@@ -52,8 +53,7 @@ public class Sku {
 			
 		} catch (Exception e) {
 			
-			JLog.error("SKU Details Fetch Error: " + e.getMessage());
-			System.exit(0);
+			throw new Exception("SKU Details Fetch Error", e);
 		}
 		
 	}
@@ -74,10 +74,13 @@ public class Sku {
 		
 		String query = "SELECT"
 				+ " `WithLogo`, `IsFloating`,"
-				+ " `ForegroundColor`, `BackgroundColor`"
+				+ " `ForegroundColor`, `BackgroundColor`,"
+				+ " `brands`.`IsCustom`"
 			+ " FROM `headcase`.`tblDesigns`"
 			+ " LEFT JOIN `replication`.`design_logo_colors`"
 				+ " USING (`DesignID`)"
+			+ " LEFT JOIN `cfxb2b_db`.`lineups_brand` USING (`LineupID`)"
+			+ " LEFT JOIN `cfxb2b_db`.`brands` USING (`BrandID`)"
 			+ " WHERE"
 				+ " `LineupID` IN ("
 					+ " SELECT `LineupID`"
@@ -97,14 +100,18 @@ public class Sku {
 		isFloating = rs.getBoolean("IsFloating");
 
 		String fHex = rs.getString("ForegroundColor");
-		if (!rs.wasNull())
+		if (!rs.wasNull() && fHex.length() > 0)
 			logoForegroundColor = Color.decode("#" + fHex.replace("#", "").toUpperCase());
 
 		String bHex = rs.getString("BackgroundColor");
-		if (!rs.wasNull())
+		if (!rs.wasNull() && bHex.length() > 0)
 			logoBackgroundColor = Color.decode("#" + bHex.replace("#", "").toUpperCase());
 		if (isFloating)
 			logoBackgroundColor = new Color(0, 0, 0, 0);
+		
+		isCustomCase = rs.getBoolean("IsCustom");
+		if (rs.wasNull())
+			isCustomCase = false;
 
 		Database.close(con, rs);
 	}
@@ -116,26 +123,6 @@ public class Sku {
 	public Color getLogoBackgroundColor() {
 		return logoBackgroundColor;
 	}
-	
-	/*
-	public int getDesignCategoryUpdated() {
-
-		RawSizes sc = getUnitMeasurement().getSizeCategory();
-		
-		if (withLogo)
-			return sc.getDesignUpdated();
-		return sc.getDesignNoLogoUpdated();
-	}
-	
-	public int getDesignCategory() {
-		
-		RawSizes sc = getUnitMeasurement().getSizeCategory();
-		
-		if (withLogo)
-			return sc.getDesign();
-		return sc.getDesignNoLogo();
-	}
-	*/
 	
 	public String getPoNumber() {
 		return poNumber;
@@ -179,6 +166,10 @@ public class Sku {
 	
 	public boolean isFloating() {
 		return isFloating;
+	}
+	
+	public boolean isCustomCase() {
+		return isCustomCase;
 	}
 	
 	public void setRawImagePath(Path path) {

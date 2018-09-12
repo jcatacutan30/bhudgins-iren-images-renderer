@@ -38,7 +38,7 @@ public class ProgressPanel extends JPanel implements IBProgressMonitor {
 		gbc.fill = GBC.BOTH;
 		gbc.weightx = 1;
 		gbc.weighty = 1;
-		gbc.insets = new Insets(0, 5, 0, 5);
+		gbc.insets = new Insets(-10, 5, 0, 5);
 		
 		MainUI.addJComp(parent, this, "progressPanel", gbc);
 	}

@@ -38,10 +38,10 @@ public class SettingsButton extends JButton implements ActionListener{
 		
 		if (icon != null && iconHover != null) {	
 			
-			Image newImg = icon.getScaledInstance(15, 15, Image.SCALE_SMOOTH); 
+			Image newImg = icon.getScaledInstance(20, 20, Image.SCALE_SMOOTH); 
 			setIcon(new ImageIcon(newImg));
 
-			Image imgHover = iconHover.getScaledInstance(15, 15, Image.SCALE_SMOOTH);
+			Image imgHover = iconHover.getScaledInstance(20, 20, Image.SCALE_SMOOTH);
 			setRolloverIcon(new ImageIcon(imgHover));
 		}
 		else {
@@ -66,7 +66,7 @@ public class SettingsButton extends JButton implements ActionListener{
 		gbc.insets = insets;
 		gbc.fill = GBC.NONE;
 		gbc.weightx = 1;
-		gbc.anchor = GBC.EAST;
+		gbc.anchor = GBC.WEST;
 		
 		MainUI.addJComp(parent, this, "settingsButton", gbc);
 	}

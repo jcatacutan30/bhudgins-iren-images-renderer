@@ -17,7 +17,7 @@ import org.apache.commons.lang3.SystemUtils;
 
 import hudgins.bobby.UI.GBC;
 import iren.ui.MainUI;
-import iren.ui.sections.ActionSub2Panel;
+import iren.ui.sections.ActionPanel;
 
 public class RefreshButton extends JButton implements ActionListener {
 
@@ -38,10 +38,10 @@ public class RefreshButton extends JButton implements ActionListener {
 		
 		if (icon != null && iconHover != null) {
 			
-			Image img = icon.getScaledInstance(15, 15, Image.SCALE_SMOOTH);
+			Image img = icon.getScaledInstance(20, 20, Image.SCALE_SMOOTH);
 			setIcon(new ImageIcon(img));
 	
-			Image imgHover = iconHover.getScaledInstance(15, 15, Image.SCALE_SMOOTH);
+			Image imgHover = iconHover.getScaledInstance(20, 1520, Image.SCALE_SMOOTH);
 			setRolloverIcon(new ImageIcon(imgHover));
 		}
 		else {
@@ -72,6 +72,6 @@ public class RefreshButton extends JButton implements ActionListener {
 
 	@Override
 	public void actionPerformed(ActionEvent e) {
-		ActionSub2Panel.refresh();
+		ActionPanel.refresh();
 	}
 }

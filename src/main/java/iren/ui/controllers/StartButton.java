@@ -19,14 +19,13 @@ import javax.swing.event.ChangeListener;
 
 import org.apache.commons.lang3.SystemUtils;
 
-import hudgins.bobby.UI.BDialog;
 import hudgins.bobby.UI.GBC;
 import hudgins.bobby.process.BThread;
 import hudgins.bobby.process.KillSwitch;
 import hudgins.bobby.process.KillSwitchException;
 import iren.logic.Facilitator;
 import iren.ui.MainUI;
-import iren.ui.sections.ActionSub2Panel;
+import iren.ui.sections.ActionPanel;
 
 public class StartButton extends JButton implements ActionListener, ChangeListener {
 
@@ -47,10 +46,10 @@ public class StartButton extends JButton implements ActionListener, ChangeListen
 		
 		if (icon != null && iconHover != null) {
 			
-			Image img = icon.getScaledInstance(15, 15, Image.SCALE_SMOOTH);
+			Image img = icon.getScaledInstance(20, 20, Image.SCALE_SMOOTH);
 			setIcon(new ImageIcon(img));
 	
-			Image imgHover = iconHover.getScaledInstance(15, 15, Image.SCALE_SMOOTH);
+			Image imgHover = iconHover.getScaledInstance(20, 20, Image.SCALE_SMOOTH);
 			setRolloverIcon(new ImageIcon(imgHover));
 		}
 		else {
@@ -93,15 +92,17 @@ public class StartButton extends JButton implements ActionListener, ChangeListen
 		MainUI.getJComp("progressPanel").setVisible(true);
 		((LogTextArea) MainUI.getJComp("logTextArea")).setText("");
 		
-		PoCategoryComboBox pccb = (PoCategoryComboBox) MainUI.getJComp("poCategoryComboBox");
-		PoTypeComboBox ptcb = (PoTypeComboBox) MainUI.getJComp("poTypeComboBox");
+		AmalgamatedPoCheckBox apcb = (AmalgamatedPoCheckBox) MainUI.getJComp("amalgamatedPoCheckBox");
+		CombiCheckBox ccb = (CombiCheckBox) MainUI.getJComp("combiCheckBox");
+		PoCountryComboBox ptcb = (PoCountryComboBox) MainUI.getJComp("poCountryComboBox");
 		PoLocationComboBox plcb = (PoLocationComboBox) MainUI.getJComp("poLocationComboBox");
 
 		KillSwitch.turnOff();
-		ActionSub2Panel.showButton("stop");
+		ActionPanel.showButton("stop");
 		
 		Facilitator fac = new Facilitator(
-			(String) pccb.getSelectedItem(),
+			apcb.isSelected(),
+			ccb.isSelected(),
 			(String) ptcb.getSelectedItem(),
 			(String) plcb.getSelectedItem(),
 			pnta.getText()
@@ -118,14 +119,14 @@ public class StartButton extends JButton implements ActionListener, ChangeListen
 			
 			JOptionPane.showMessageDialog(this, "Render stopped",
 				"Stopped", JOptionPane.INFORMATION_MESSAGE);
-			ActionSub2Panel.showButton("refresh");
+			ActionPanel.showButton("refresh");
 		}
 		
 		else if (e.getSource() instanceof Throwable) {
 			
 			Throwable tbl = (Throwable) e.getSource();
 			JOptionPane.showMessageDialog(this, tbl.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
-			ActionSub2Panel.showButton("refresh");
+			ActionPanel.showButton("refresh");
 		}
 		
 		else if (e.getSource() instanceof Map) {
@@ -140,10 +141,8 @@ public class StartButton extends JButton implements ActionListener, ChangeListen
 					+ System.lineSeparator();
 			}
 		
-			BDialog bd = new BDialog(MainUI.frame,
-				"Render Complete", msg);
-			bd.setVisible(true);
-			ActionSub2Panel.showButton("refresh");
+			JOptionPane.showMessageDialog(this, msg, "Render Complete", JOptionPane.WARNING_MESSAGE);
+			ActionPanel.showButton("refresh");
 		}
 		
 		else if (e.getSource() instanceof String) {
@@ -154,15 +153,15 @@ public class StartButton extends JButton implements ActionListener, ChangeListen
 
 				JOptionPane.showMessageDialog(this, 
 					"Render finished without errors", "Render Complete", JOptionPane.INFORMATION_MESSAGE);
-				ActionSub2Panel.showButton("refresh");
+				ActionPanel.showButton("refresh");
 				
 			}
 			else if (result.equals("NoPoResult")) {
 
-				ActionSub2Panel.refresh();
+				ActionPanel.refresh();
 				JOptionPane.showMessageDialog(this,
 					"No result for input PO. Please double check PO Numbers", "No Result", JOptionPane.ERROR_MESSAGE);
-				ActionSub2Panel.refresh();
+				ActionPanel.refresh();
 			}
 		}
 	}
