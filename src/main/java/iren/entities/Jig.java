@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 
 public class Jig {
 
@@ -84,6 +85,16 @@ public class Jig {
 			jig.addSku(po.getSku());
 		}
 		
+	}
+	
+	public static int getTotalJigs() {
+		
+		int jigCount = 0;
+		
+		for (Entry<String, List<Jig>> entry : jigs.entrySet())
+			jigCount += entry.getValue().size();
+		
+		return jigCount;
 	}
 	
 	public static void createJig(String groupCode, Map<Integer, JigMeasure> jms, boolean isCombi) {

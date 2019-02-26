@@ -4,7 +4,6 @@ import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
-import java.awt.Image;
 import java.awt.Point;
 import java.awt.image.BufferedImage;
 import java.io.File;
@@ -18,48 +17,69 @@ import com.fasterxml.jackson.databind.JsonNode;
 import hudgins.bobby.data.BPath;
 import hudgins.bobby.data.BProp;
 import hudgins.bobby.imaging.BImage;
+import hudgins.bobby.logging.JLog;
 import iren.entities.JigDeviceMeasure;
 import iren.entities.Sku;
 
 public class LeatherReplicator {
 	
 	public static void replicate(Sku sku, String poLocation) throws Exception {
-		
+
 		String imagePath = BPath.fixSeparator(BProp.get("downloadDir")) + sku.getRawImagePath().toString();
 		BufferedImage img = ImageIO.read(new File(imagePath));
 		
 		if (img == null)
 			throw new Exception("Unable to load " + imagePath);
-		
+
 		JigDeviceMeasure jdm = JigDeviceMeasure.get(poLocation, sku.getProduct(), sku.getDevice());
 		
 		String savePath = BProp.get("replicationDir").replace("/", File.separator) + sku.getSku() + ".png";
 		sku.setReplicatedImagePath(Paths.get(savePath));
 
-		Dimension newSize = new Dimension(img.getWidth(), jdm.getSize().height);
-		Image image = BImage.resize(img, newSize, true);
+		BufferedImage image = null;
 		
 		try {
-			
-			JsonNode flap = jdm.getExtra();
-			flap = flap.path("flap");
-			
+
 			Dimension deviceSize = new Dimension(
 					jdm.getWidth(), jdm.getHeight());
 
-			int flapTop = flap.path("top").asInt();
-			Dimension flapSize = new Dimension(
-					flap.path("width").asInt(), flap.path("height").asInt());
+			JsonNode flap = jdm.getExtra();
+			Dimension flapSize = new Dimension();
+
+			if (flap != null) {
+				
+				flap = flap.path("flap");
+				flapSize = new Dimension(
+						flap.path("width").asInt(), flap.path("height").asInt());
+			}
+
+			Dimension newSize = new Dimension(jdm.getSize().width, jdm.getSize().height);
+			image = BImage.resize(img, newSize, true);
+			// BufferedImage image = BImage.resize(img, jdm.getSize(), true);
 			
-			int designOffsetX = (deviceSize.width - image.getWidth(null)) / 2;
+			int designOffsetX = (deviceSize.width - image.getWidth()) / 2;
 			int device1stHalfWidth = (deviceSize.width - flapSize.width) / 2;
 			int design1stHalfWidth = device1stHalfWidth - designOffsetX;
+
+			try {
+				
+				JLog.debug("Test 1");
+				BufferedImage design1stHalf = resize1stHalf(image, design1stHalfWidth, device1stHalfWidth);
+				JLog.debug("Test 2");
+				BufferedImage design2ndHalf = resize2ndHalf(image, design1stHalfWidth);
+				JLog.debug("Test 3");
+				image = combineHalves(design1stHalf, design2ndHalf);
+				JLog.debug("Test 4");
+				
+			} catch (Exception exc) {
+				JLog.printStackTrace(exc);
+				throw exc;
+			}
 			
-			Image design1stHalf = resize1stHalf(image, design1stHalfWidth, device1stHalfWidth);
-			Image design2ndHalf = resize2ndHalf(image, design1stHalfWidth);
+			JLog.debug("NewSize: " + image.getWidth() + ", " + image.getHeight());
 			
-			image = combineHalves(design1stHalf, design2ndHalf);
-			image = applyFlap(image, flapSize, flapTop);
+			if (flap != null)
+				image = applyFlap(image, flapSize, flap.path("top").asInt());
 			
 		} catch (Exception exc) {
 			
@@ -70,9 +90,9 @@ public class LeatherReplicator {
 		FloorManager.addToQueue(Paths.get(savePath));
 	}	
 	
-	private static Image applyFlap(Image dsn, Dimension flap, int flapTop) throws IOException {
+	private static BufferedImage applyFlap(BufferedImage dsn, Dimension flap, int flapTop) throws IOException {
 		
-		BufferedImage img = new BufferedImage(dsn.getWidth(null), dsn.getHeight(null), BufferedImage.TYPE_INT_ARGB);
+		BufferedImage img = new BufferedImage(dsn.getWidth(), dsn.getHeight(), BufferedImage.TYPE_INT_ARGB);
 		Graphics2D g = img.createGraphics();
 
 		
@@ -89,37 +109,38 @@ public class LeatherReplicator {
 		return img;
 	}
 	
-	private static Image combineHalves(Image img1, Image img2) {
+	private static BufferedImage combineHalves(BufferedImage img1, BufferedImage img2) {
 		
 		BufferedImage img = new BufferedImage(
-				img1.getWidth(null) + img2.getWidth(null),
-				img1.getHeight(null), BufferedImage.TYPE_INT_ARGB);
+				img1.getWidth() + img2.getWidth(),
+				img1.getHeight(), BufferedImage.TYPE_INT_ARGB);
 		
 		Graphics2D g = img.createGraphics();
 		g.drawImage(img1, 0, 0, null);
-		g.drawImage(img2, img1.getWidth(null), 0, null);
+		g.drawImage(img2, img1.getWidth(), 0, null);
 		g.dispose();
 		
 		return img;
 	}
 	
-	private static Image resize1stHalf(Image img, int designWidth, int deviceWidth) {
+	private static BufferedImage resize1stHalf(BufferedImage img, int designWidth, int deviceWidth) throws Exception {
 		
-		Image newImg = BImage.crop(img, new Point(),
-				new Dimension(designWidth, img.getHeight(null)), true);
+		BufferedImage newImg = BImage.crop(img, new Point(),
+				new Dimension(designWidth, img.getHeight()), true);
+		
 		return BImage.resize(newImg,
-				new Dimension(deviceWidth, img.getHeight(null)), true);
+				new Dimension(deviceWidth, img.getHeight()), true);
 	}
 	
-	private static Image resize2ndHalf(Image img, int design1stHalfWidth) {
-		
-		int width2nd = img.getWidth(null) - design1stHalfWidth;
-		
-		Image newImg = BImage.crop(img, new Point(design1stHalfWidth, 0),
-				new Dimension(width2nd, img.getHeight(null)), true);
-		
+	private static BufferedImage resize2ndHalf(BufferedImage img, int design1stHalfWidth) throws Exception {
+
+		int width2nd = img.getWidth() - design1stHalfWidth;
+
+		BufferedImage newImg = BImage.crop(img, new Point(design1stHalfWidth, 0),
+				new Dimension(width2nd, img.getHeight()), true);
+
 		return BImage.resize(newImg,
-				new Dimension(width2nd, img.getHeight(null)), true);
+				new Dimension(width2nd, img.getHeight()), true);
 	}
 
 }

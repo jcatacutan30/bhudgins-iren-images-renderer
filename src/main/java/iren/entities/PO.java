@@ -1,14 +1,12 @@
 package iren.entities;
 
-import java.sql.Connection;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
 import hudgins.bobby.data.BProp;
-import hudgins.bobby.data.Database;
+import hudgins.bobby.data.DataQuery;
 import hudgins.bobby.logging.JLog;
 
 public class PO {
@@ -102,10 +100,10 @@ public class PO {
 
 		List<PO> pos = new ArrayList<>();
 
-		Connection con  = Database.connect(BProp.get("db155_host"), BProp.get("db155_user"), BProp.get("db155_pass"));
-		ResultSet rs = Database.query(con, query);
+		DataQuery dq = new DataQuery(BProp.get("db155_host"), BProp.get("db155_user"), BProp.get("db155_pass"));
+		dq.query(query);
 		
-		Database.close(con, rs);
+		dq.close();
 		
 		return pos;
 	}
@@ -142,34 +140,34 @@ public class PO {
 			+ " ORDER BY `amgline`.`f_CustomLabel`";
 
 		List<PO> pos = new ArrayList<>();
-			
-		Connection con  = Database.connect(BProp.get("db155_host"), BProp.get("db155_user"), BProp.get("db155_pass"));
-		ResultSet rs = Database.query(con, query);
+
+		DataQuery dq = new DataQuery(BProp.get("db155_host"), BProp.get("db155_user"), BProp.get("db155_pass"));
+		dq.query(query);
 		
 		try {
 			
-			if (rs.next() == false)
+			if (dq.next() == false)
 				JLog.debug("No Result");
 			else
-				rs.previous();
+				dq.previous();
 			
-			while (rs.next()) {
+			while (dq.next()) {
 				pos.add(
 					new PO(
-						rs.getString("CustomLabel"), rs.getInt("Quantity"), rs.getString("BuyerCountry"),
-						rs.getDate("PoDate"), rs.getString("PONumber"), rs.getString("SalesRecordNumber"),
-						rs.getString("SageOrderNumber")
+						dq.getString("CustomLabel"), dq.getInt("Quantity"), dq.getString("BuyerCountry"),
+						dq.getDate("PoDate"), dq.getString("PONumber"), dq.getString("SalesRecordNumber"),
+						dq.getString("SageOrderNumber")
 					)
 				);
 			}
 			
 		} catch (Exception e) {
 			
-			Database.close(con, rs);
+			dq.close();
 			throw e;
 		}
 		
-		Database.close(con, rs);
+		dq.close();
 		return pos;
 	}
 }

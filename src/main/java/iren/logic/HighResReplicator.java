@@ -5,7 +5,6 @@ import java.awt.Color;
 import java.awt.Composite;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
-import java.awt.Image;
 import java.awt.Point;
 import java.awt.image.BufferedImage;
 import java.io.File;
@@ -24,6 +23,7 @@ import javax.imageio.ImageIO;
 import hudgins.bobby.data.BPath;
 import hudgins.bobby.data.BProp;
 import hudgins.bobby.imaging.BImage;
+import hudgins.bobby.logging.JLog;
 import hudgins.bobby.process.BProgressMonitor;
 import hudgins.bobby.process.BThread;
 import iren.entities.Sku;
@@ -145,7 +145,9 @@ public class HighResReplicator implements Callable<Object> {
 				replicate();
 			
 		} catch (Exception exc) {
-			
+
+			bpm.updateSubStatus(sku.getSku() + " - Replication Error: " + exc.getMessage());
+			JLog.printStackTrace(exc);
 			errors.put(sku.getSku(), exc);
 		}
 
@@ -158,7 +160,14 @@ public class HighResReplicator implements Callable<Object> {
 	protected void replicate() throws Exception {
 		
 		String imagePath = BPath.fixSeparator(BProp.get("downloadDir")) + sku.getRawImagePath().toString();
-		BufferedImage img = ImageIO.read(new File(imagePath));
+		BufferedImage img = null;
+		
+		try {
+			img = ImageIO.read(new File(imagePath));
+		} catch (Exception exc) {
+			JLog.error("Unable to read file: " + imagePath);
+			throw new Exception("Unable to read file: " + imagePath, exc);
+		}
 		
 		if (img == null) {
 			bpm.updateSubStatus("Unable to load image: " + imagePath);
@@ -180,58 +189,59 @@ public class HighResReplicator implements Callable<Object> {
 		String path = BProp.get("replicationDir").replace("/", File.separator) + sku.getSku() + "." + extension;
 		sku.setReplicatedImagePath(Paths.get(path));
 
-		Image image = BImage.fillSizeAndCrop(img, imageSize, sku.isFloating());
+		BufferedImage image = BImage.fillSizeAndCrop(img, imageSize, sku.isFloating());
 		
-		try {
 			
 			// Attach Head Case logo if applicable
-			if (sku.hasLogo()) {
+			if (sku.hasLogo() && !sku.isCustomCase()) {
 				
-				BufferedImage tmpImg = new BufferedImage(image.getWidth(null), image.getHeight(null), BufferedImage.TYPE_INT_ARGB);
-				tmpImg.getGraphics().drawImage(image, 0, 0, null);
-				image = tmpImg;
+				try {
 				
-				Graphics2D g = (Graphics2D) image.getGraphics();
-				
-				String logoPath = "/hc-logo-1.png";
-				if (rm.getLogoSize() == 2)
-					logoPath = "/hc-logo-2.png";
-				else if (rm.getLogoSize() == 3)
-					logoPath = "/hc-logo-3.png";
-				
-				Image logoImg = ImageIO.read(getClass().getResourceAsStream(logoPath));
-				Point logoPosn = rm.getLogoPosition();
-				int logoYPos = image.getHeight(null) - logoImg.getHeight(null) - logoPosn.y;
-				int logoXPos = logoPosn.x;
-
-				if (sku.getLogoForegroundColor() != null)
-					logoImg = BImage.colorOverlay(logoImg, sku.getLogoForegroundColor(), true);
-
-				if (sku.getLogoBackgroundColor() != null || sku.isFloating()) {
-
-					Composite cmp = g.getComposite();
+					BufferedImage tmpImg = new BufferedImage(image.getWidth(null), image.getHeight(null), BufferedImage.TYPE_INT_ARGB);
+					tmpImg.getGraphics().drawImage(image, 0, 0, null);
+					image = tmpImg;
 					
-					if (sku.isFloating()) {
-						g.setComposite(AlphaComposite.Clear);
-						g.setColor(Color.RED);
-					}
-					else {
-						g.setColor(sku.getLogoBackgroundColor());
+					Graphics2D g = (Graphics2D) image.getGraphics();
+					
+					String logoPath = "/hc-logo-1.png";
+					if (rm.getLogoSize() == 2)
+						logoPath = "/hc-logo-2.png";
+					else if (rm.getLogoSize() == 3)
+						logoPath = "/hc-logo-3.png";
+					
+					BufferedImage logoImg = ImageIO.read(getClass().getResourceAsStream(logoPath));
+					Point logoPosn = rm.getLogoPosition();
+					int logoYPos = image.getHeight(null) - logoImg.getHeight(null) - logoPosn.y;
+					int logoXPos = logoPosn.x;
+	
+					if (sku.getLogoForegroundColor() != null)
+						logoImg = BImage.colorOverlay(logoImg, sku.getLogoForegroundColor(), true);
+	
+					if (sku.getLogoBackgroundColor() != null || sku.isFloating()) {
+	
+						Composite cmp = g.getComposite();
+						
+						if (sku.isFloating()) {
+							g.setComposite(AlphaComposite.Clear);
+							g.setColor(Color.RED);
+						}
+						else {
+							g.setColor(sku.getLogoBackgroundColor());
+						}
+						
+						g.fillRect(logoXPos, logoYPos, logoImg.getWidth(null), logoImg.getHeight(null));
+						g.setComposite(cmp);
 					}
 					
-					g.fillRect(logoXPos, logoYPos, logoImg.getWidth(null), logoImg.getHeight(null));
-					g.setComposite(cmp);
+					g.drawImage(logoImg, logoXPos, logoYPos, null);
+					g.dispose();
+				
+				} catch (Exception e) {
+					
+					bpm.updateSubStatus("Head Case logo error: " + e.getMessage());
+					throw e;
 				}
-				
-				g.drawImage(logoImg, logoXPos, logoYPos, null);
-				g.dispose();
 			}
-			
-		} catch (Exception e) {
-			
-			bpm.updateSubStatus("Head Case logo error: " + e.getMessage());
-			throw e;
-		}
 
 		BImage.saveImage(image, extension, path, sku.isFloating());
 		FloorManager.addToQueue(Paths.get(path));

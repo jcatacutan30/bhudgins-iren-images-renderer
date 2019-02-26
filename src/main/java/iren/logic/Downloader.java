@@ -149,8 +149,10 @@ public class Downloader implements Callable<Object> {
 					bpm.updateSubStatus("Unable to download " + po.getSku().getSku());
 					errors.put(po.getSku().getSku(), e);
 				}
-				else
+				else {
+					bpm.updateSubStatus("Retrying download " + po.getSku().getSku());
 					BThread.sleepSeconds(2);
+				}
 			}
 		} // while not downloaded
 		
@@ -202,6 +204,7 @@ public class Downloader implements Callable<Object> {
 		
 
 		String path = basePath + imagePath1;
+		JLog.debug(path);
 		url = new URL(path);
 		HttpURLConnection huc =  (HttpURLConnection) url.openConnection();
 		huc.setRequestMethod("HEAD");
@@ -229,14 +232,17 @@ public class Downloader implements Callable<Object> {
 		
 		FloorManager.addToQueue(Paths.get(FilenameUtils.getFullPath(BProp.get("downloadDir")), sku.getFamily()));
 
-		InputStream in = url.openStream();
+		InputStream in = null;
+		
 		try {
+			in = url.openStream();
 			Files.copy(in, dstPath, StandardCopyOption.REPLACE_EXISTING);
 		} catch (Exception e) {
 			in.close();
-			throw e;
+			throw new Exception("Unable to download " + url.getPath(), e);
 		}
-	    in.close();
+		if (in != null)
+			in.close();
 	}
 
 

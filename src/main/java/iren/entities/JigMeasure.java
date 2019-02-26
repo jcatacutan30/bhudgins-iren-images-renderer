@@ -2,14 +2,12 @@ package iren.entities;
 
 import java.awt.Dimension;
 import java.awt.Point;
-import java.sql.Connection;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.Map;
 
 import hudgins.bobby.data.BProp;
-import hudgins.bobby.data.Database;
+import hudgins.bobby.data.DataQuery;
 
 public class JigMeasure {
 
@@ -98,14 +96,15 @@ public class JigMeasure {
 
 		String query = "SELECT * FROM `elcell_co_uk_barcode`.`t_jigs` ORDER BY `JigIndex`";
 		
-		Connection con  = Database.connect(BProp.get("db155_host"), BProp.get("db155_user"), BProp.get("db155_pass"));
-		ResultSet rs = Database.query(con, query);
+
+		DataQuery dq = new DataQuery(BProp.get("db155_host"), BProp.get("db155_user"), BProp.get("db155_pass"));
+		dq.query(query);
 		
-		while (rs.next()) {
+		while (dq.next()) {
 			
-			String mf = rs.getString("Manufacturer");
-			String pd = rs.getString("ProductCode");
-			String gc = rs.getString("GroupCode");
+			String mf = dq.getString("Manufacturer");
+			String pd = dq.getString("ProductCode");
+			String gc = dq.getString("GroupCode");
 			
 			if (!details.containsKey(mf))
 				details.put(mf, new HashMap<>());
@@ -118,21 +117,21 @@ public class JigMeasure {
 
 			
 			Dimension s = new Dimension(
-				rs.getInt("Width"), rs.getInt("Height"));
+				dq.getInt("Width"), dq.getInt("Height"));
 			
 			Point m = new Point(
-				rs.getInt("MarginX"), rs.getInt("MarginY"));
+				dq.getInt("MarginX"), dq.getInt("MarginY"));
 			
 			Point o = new Point(
-				rs.getInt("OffsetX"), rs.getInt("OffsetY"));
+				dq.getInt("OffsetX"), dq.getInt("OffsetY"));
 			
 			Point ic = new Point(
-				rs.getInt("CountX"), rs.getInt("CountY"));
+				dq.getInt("CountX"), dq.getInt("CountY"));
 			
-			JigMeasure jm = new JigMeasure(mf, s, m, o, ic, rs.getInt("Rotation"));
-			details.get(mf).get(pd).get(gc).put(rs.getInt("JigIndex"), jm);
+			JigMeasure jm = new JigMeasure(mf, s, m, o, ic, dq.getInt("Rotation"));
+			details.get(mf).get(pd).get(gc).put(dq.getInt("JigIndex"), jm);
 		}
 		
-		Database.close(con, rs);
+		dq.close();
 	}
 }

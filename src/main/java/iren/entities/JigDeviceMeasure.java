@@ -2,8 +2,6 @@ package iren.entities;
 
 import java.awt.Dimension;
 import java.io.IOException;
-import java.sql.Connection;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.Map;
@@ -12,7 +10,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import hudgins.bobby.data.BProp;
-import hudgins.bobby.data.Database;
+import hudgins.bobby.data.DataQuery;
 import hudgins.bobby.logging.JLog;
 
 public class JigDeviceMeasure {
@@ -31,6 +29,9 @@ public class JigDeviceMeasure {
 	private String groupCode;
 	private int width;
 	private int height;
+	
+	private int borderRadius;
+	
 	private JsonNode extra;
 	
 	public JigDeviceMeasure(String gc, int w, int h, String xtr) throws IOException {
@@ -43,6 +44,18 @@ public class JigDeviceMeasure {
 			ObjectMapper mapper = new ObjectMapper();
 			extra = mapper.readTree(xtr);
 		}
+		
+		borderRadius = 0;
+		
+		if (extra != null) {
+			
+			if (extra.has("BorderRadius"))
+				borderRadius = extra.get("BorderRadius").asInt();
+		}
+	}
+	
+	public int getBorderRadius() {
+		return borderRadius;
 	}
 
 	public String getGroupCode() {
@@ -80,30 +93,32 @@ public class JigDeviceMeasure {
 		if (!details.get(mf).get(prod).containsKey(dvc))
 			throw new Exception(mf + " " + prod + " " + dvc + " jig device measurement does not exist");
 		
+		JLog.debug(mf + ", " + prod + ", " + dvc + " = " + details.get(mf).get(prod).get(dvc).getBorderRadius());
+		
 		return details.get(mf).get(prod).get(dvc);
 	}
 	
 	public static synchronized void fetchDetails() throws SQLException {
 
 		String query = "SELECT * FROM `elcell_co_uk_barcode`.`t_jig_devices`";
-		
-		Connection con  = Database.connect(BProp.get("db155_host"), BProp.get("db155_user"), BProp.get("db155_pass"));
-		ResultSet rs = Database.query(con, query);
+
+		DataQuery dq = new DataQuery(BProp.get("db155_host"), BProp.get("db155_user"), BProp.get("db155_pass"));
+		dq.query(query);
 		
 		details.clear();
 		
-		while (rs.next()) {
+		while (dq.next()) {
 			
-			String mf = rs.getString("Manufacturer");
-			String pd = rs.getString("ProductCode");
-			String dv = rs.getString("UnitCode");
+			String mf = dq.getString("Manufacturer");
+			String pd = dq.getString("ProductCode");
+			String dv = dq.getString("UnitCode");
 			
-			String gc = rs.getString("GroupCode");
-			if (rs.wasNull())
+			String gc = dq.getString("GroupCode");
+			if (dq.wasNull())
 				gc = "-";
 			
-			String ex = rs.getString("Extra");
-			if (rs.wasNull())
+			String ex = dq.getString("Extra");
+			if (dq.wasNull())
 				ex = null;
 			
 			if (!details.containsKey(mf))
@@ -115,7 +130,7 @@ public class JigDeviceMeasure {
 			try {
 				
 				JigDeviceMeasure jdm = new JigDeviceMeasure(
-					gc, rs.getInt("Width"), rs.getInt("Height"), ex);
+					gc, dq.getInt("Width"), dq.getInt("Height"), ex);
 				
 				details
 					.get(mf)
@@ -124,7 +139,7 @@ public class JigDeviceMeasure {
 				
 			} catch (Exception exc) {
 				
-				Database.close(con, rs);
+				dq.close();
 
 				JLog.error(exc.getMessage());
 				JLog.printStackTrace(exc);
@@ -135,7 +150,7 @@ public class JigDeviceMeasure {
 			}
 		}
 		
-		Database.close(con, rs);
+		dq.close();
 	}
 
 	public Dimension getSize() {

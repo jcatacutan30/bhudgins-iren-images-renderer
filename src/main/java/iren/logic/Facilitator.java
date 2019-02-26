@@ -173,6 +173,8 @@ public class Facilitator implements Callable<Object> {
 		if (KillSwitch.isOn())
 			return kill();
 		
+		System.gc();
+		
 
 		//
 		// HIGHRES REPLICATION
@@ -230,7 +232,7 @@ public class Facilitator implements Callable<Object> {
 
 		bpm.reset();
 		bpm.updateMainStatus("Step 4 of 5 Jigs Render");
-		bpm.updateSubStatus("Preparing jigs...");
+		bpm.updateSubStatus("Rendering jigs...");
 		
 		try {
 			
@@ -241,6 +243,8 @@ public class Facilitator implements Callable<Object> {
 				}
 			}
 			
+			JLog.info(Jig.getTotalJigs() + " total jigs");
+			
 		} catch (Exception exc) {
 
 			JLog.printStackTrace(exc);
@@ -250,6 +254,7 @@ public class Facilitator implements Callable<Object> {
 			return null;
 		}
 		
+		System.gc();
 		
 		//
 		// RENDERING / JIG PLOT

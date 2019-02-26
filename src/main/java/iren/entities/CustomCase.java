@@ -1,9 +1,7 @@
 package iren.entities;
 
-import java.sql.Connection;
-import java.sql.ResultSet;
 import hudgins.bobby.data.BProp;
-import hudgins.bobby.data.Database;
+import hudgins.bobby.data.DataQuery;
 
 public class CustomCase {
 
@@ -17,17 +15,17 @@ public class CustomCase {
                 + " AND f_Description LIKE 'Approved -%'"
                 + " AND f_SRN = '" + srn + "' GROUP BY `f_srn`";
 
-		Connection con  = Database.connect(BProp.get("db155_host"), BProp.get("db155_user"), BProp.get("db155_pass"));
-		ResultSet rs = Database.query(con, query);
+		DataQuery dq = new DataQuery(BProp.get("db155_host"), BProp.get("db155_user"), BProp.get("db155_pass"));
+		dq.query(query);
 		
-		if (!rs.next()) {
-			Database.close(con, rs);
+		if (!dq.next()) {
+			dq.close();
 			throw new Exception ("Image for " + srn + " was not found");
 		}
 		
-		rs.first();
-		url = rs.getString("f_photo_url");
-		Database.close(con, rs);
+		dq.first();
+		url = dq.getString("f_photo_url");
+		dq.close();
 		
 		return url;
 	}

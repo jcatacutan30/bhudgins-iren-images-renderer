@@ -3,14 +3,12 @@ package iren.entities;
 import java.awt.Dimension;
 import java.awt.Insets;
 import java.awt.Point;
-import java.sql.Connection;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.Map;
 
 import hudgins.bobby.data.BProp;
-import hudgins.bobby.data.Database;
+import hudgins.bobby.data.DataQuery;
 
 public class ReplicationMeasure {
 
@@ -128,38 +126,38 @@ public class ReplicationMeasure {
 		String query = "SELECT * FROM"
 			+ " `replication`.`unit_measurements`"
 			+ " WHERE `IsActive` = 1";
+
+		DataQuery dq = new DataQuery(BProp.get("db155_host"), BProp.get("db155_user"), BProp.get("db155_pass"));
+		dq.query(query);
 		
-		Connection con  = Database.connect(BProp.get("db155_host"), BProp.get("db155_user"), BProp.get("db155_pass"));
-		ResultSet rs = Database.query(con, query);
-		
-		while (rs.next()) {
+		while (dq.next()) {
 			
-			String pd = rs.getString("ProductCode");
-			String dv = rs.getString("UnitCode");
+			String pd = dq.getString("ProductCode");
+			String dv = dq.getString("UnitCode");
 			
 			if (!details.containsKey(pd))
 				details.put(pd, new HashMap<>());
 			
-			Dimension dm = new Dimension(rs.getInt("Width"), rs.getInt("Height"));
+			Dimension dm = new Dimension(dq.getInt("Width"), dq.getInt("Height"));
 			
 			RawSizes rsz = new RawSizes(
-				rs.getInt("WidthCategory"),
-				rs.getInt("DesignCategory"), rs.getInt("DesignCategoryNoLogo"),
-				rs.getInt("DesignCategoryUpdated"), rs.getInt("DesignCategoryNoLogoUpdated")
+				dq.getInt("WidthCategory"),
+				dq.getInt("DesignCategory"), dq.getInt("DesignCategoryNoLogo"),
+				dq.getInt("DesignCategoryUpdated"), dq.getInt("DesignCategoryNoLogoUpdated")
 			);
 			
-			Point lp = new Point(rs.getInt("LogoMarginLeft"), rs.getInt("LogoMarginBottom"));
+			Point lp = new Point(dq.getInt("LogoMarginLeft"), dq.getInt("LogoMarginBottom"));
 			
-			String params = rs.getString("Parameters");
-			if (rs.wasNull())
+			String params = dq.getString("Parameters");
+			if (dq.wasNull())
 				params = "";
 			
 			ReplicationMeasure rm = new ReplicationMeasure(
-				dm, rsz, rs.getInt("LogoSize"), lp, params);
+				dm, rsz, dq.getInt("LogoSize"), lp, params);
 			
 			details.get(pd).put(dv, rm);
 		}
 		
-		Database.close(con, rs);
+		dq.close();
 	}
 }

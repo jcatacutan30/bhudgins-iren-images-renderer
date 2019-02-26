@@ -2,10 +2,8 @@ package iren.entities;
 
 import java.awt.Color;
 import java.nio.file.Path;
-import java.sql.Connection;
-import java.sql.ResultSet;
 import hudgins.bobby.data.BProp;
-import hudgins.bobby.data.Database;
+import hudgins.bobby.data.DataQuery;
 
 public class Sku {
 
@@ -49,11 +47,12 @@ public class Sku {
 		design = sms[3];
 		
 		try {
+			
 			getDetails();
 			
 		} catch (Exception e) {
 			
-			throw new Exception("SKU Details Fetch Error", e);
+			throw new Exception("SKU Details Fetch Error: " + s + System.lineSeparator() + e.getMessage(), e);
 		}
 		
 	}
@@ -92,28 +91,36 @@ public class Sku {
 				+ " AND `DesignStatus` = 1"
 				+ " AND `DesignLabel` = '" + getDesign() + "'";
 
-		Connection con  = Database.connect(BProp.get("db155_host"), BProp.get("db155_user"), BProp.get("db155_pass"));
-		ResultSet rs = Database.query(con, query);
+		DataQuery dq = new DataQuery(BProp.get("db155_host"), BProp.get("db155_user"), BProp.get("db155_pass"));
+		dq.query(query);
 
-		rs.next();
-		withLogo = rs.getBoolean("WithLogo");
-		isFloating = rs.getBoolean("IsFloating");
-
-		String fHex = rs.getString("ForegroundColor");
-		if (!rs.wasNull() && fHex.length() > 0)
-			logoForegroundColor = Color.decode("#" + fHex.replace("#", "").toUpperCase());
-
-		String bHex = rs.getString("BackgroundColor");
-		if (!rs.wasNull() && bHex.length() > 0)
-			logoBackgroundColor = Color.decode("#" + bHex.replace("#", "").toUpperCase());
-		if (isFloating)
-			logoBackgroundColor = new Color(0, 0, 0, 0);
+		int count = 0;
+		while (dq.next()) {
+			
+			withLogo = dq.getBoolean("WithLogo");
+			isFloating = dq.getBoolean("IsFloating");
+	
+			String fHex = dq.getString("ForegroundColor");
+			if (!dq.wasNull() && fHex.length() > 0)
+				logoForegroundColor = Color.decode("#" + fHex.replace("#", "").toUpperCase().trim());
+	
+			String bHex = dq.getString("BackgroundColor");
+			if (!dq.wasNull() && bHex.length() > 0)
+				logoBackgroundColor = Color.decode("#" + bHex.replace("#", "").toUpperCase().trim());
+			if (isFloating)
+				logoBackgroundColor = new Color(0, 0, 0, 0);
+			
+			isCustomCase = dq.getBoolean("IsCustom");
+			if (dq.wasNull())
+				isCustomCase = false;
+			
+			count++;
+		}
 		
-		isCustomCase = rs.getBoolean("IsCustom");
-		if (rs.wasNull())
-			isCustomCase = false;
-
-		Database.close(con, rs);
+		dq.close();
+		
+		if (count < 1)
+			throw new Exception("Did not find '" + getFamily() + "-" + getDesign() + "' or not active");
 	}
 	
 	public Color getLogoForegroundColor() {
