@@ -22,17 +22,20 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.imageio.ImageIO;
 
+import JLog2.JLog;
+
 import hudgins.bobby.data.BPath;
 import hudgins.bobby.data.BProp;
+import hudgins.bobby.data.Sku;
 import hudgins.bobby.imaging.BImage;
-import hudgins.bobby.logging.JLog;
 import hudgins.bobby.process.BProgressMonitor;
 import hudgins.bobby.process.BThread;
 import iren.entities.Jig;
 import iren.entities.JigDeviceMeasure;
 import iren.entities.JigMeasure;
 import iren.entities.Product;
-import iren.entities.Sku;
+import iren.ui.MainUI;
+import iren.ui.controllers.CombiCheckBox;
 
 public class Renderer implements Callable<Object> {
 	
@@ -237,14 +240,22 @@ public class Renderer implements Callable<Object> {
 				itemx = 1;
 			}
 			
+			CombiCheckBox ccb = (CombiCheckBox) MainUI.getJComp("combiCheckBox");
+			
 			String imagePath = BPath.fixSeparator(sku.getReplicatedImagePath().toString());
 			BufferedImage tmp = ImageIO.read(new File(imagePath));
 			
-			JigDeviceMeasure jdm = JigDeviceMeasure.get(jm.getManufacturer(), sku.getProduct(), sku.getDevice());
+			JigDeviceMeasure jdm = JigDeviceMeasure.get(jm.getManufacturer(), sku.getProduct(), sku.getDevice(), ccb.isSelected());
 			
 			BufferedImage img = tmp;
-			if (!sku.getProduct().equals(Product.LEATHER_WALLET))
-				img = BImage.fillSizeAndCrop(tmp, jdm.getSize(), sku.isFloating());
+			if (!sku.getProduct().equals(Product.LEATHER_WALLET)) {
+				
+				Dimension imgSize = jdm.getSize();
+				imgSize.width = imgSize.width;// - (jdm.getNmPaddingX() * 2);
+				imgSize.height = imgSize.height;// - (jdm.getNmPaddingY() * 2);
+				
+				img = BImage.fillSizeAndCrop(tmp, imgSize, sku.isFloating());
+			}
 			
 			if (jm.getRotation() > 0)
 				img = BImage.rotate(img, jm.getRotation());
@@ -265,6 +276,9 @@ public class Renderer implements Callable<Object> {
 			int imgPosX = posx - img.getWidth(null);
 			int imgPosY = posy - img.getHeight(null);
 			
+			imgPosX = imgPosX - jdm.getNmPaddingX();
+			imgPosY = imgPosY - jdm.getNmPaddingY();
+			
 			if (sku.getProduct().equals(Product.LEATHER_WALLET) &&
 					(jig.getGroupCode().equals("L") || jig.getGroupCode().equals("S"))) {
 				img = BImage.flipHorizontal(img);
@@ -272,8 +286,14 @@ public class Renderer implements Callable<Object> {
 				isFlipped = true;
 			}
 			
-			img = makeRoundedCorner(img, jdm.getBorderRadius());
-			white = makeRoundedCorner(white, jdm.getBorderRadius());
+			if (jdm.getNmBorderRadius() > 0) {
+				img = makeRoundedCorner(img, jdm.getNmBorderRadius());
+				white = makeRoundedCorner(white, jdm.getNmBorderRadius());
+			}
+			else {
+				img = makeRoundedCorner(img, jdm.getBorderRadius());
+				white = makeRoundedCorner(white, jdm.getBorderRadius());
+			}
 			
 			jg2d.drawImage(img, imgPosX, imgPosY, null);
 			jg2d2.drawImage(white, imgPosX, imgPosY, null);
@@ -288,37 +308,40 @@ public class Renderer implements Callable<Object> {
 			int stringH = jg2d2.getFontMetrics().getHeight();
 			
 			
-			if (sku.isFloating() && !sku.getProduct().equals(Product.HYBRID_GEL)) {
-				jg2d2.setColor(Color.BLACK);
-				jg2d2.drawString(sku.getDevice(),
-					(imgPosX + ((img.getWidth(null) / 2) - (stringW / 2))),
-					(imgPosY + img.getHeight(null) + fontSize + 40));
-			}
-			else {
+			if (!jig.getGroupCode().startsWith("X-U-")) {
 				
-				BufferedImage txtImg = new BufferedImage(stringW, stringH, BufferedImage.TYPE_INT_ARGB);
-				Graphics2D gTxt = (Graphics2D) txtImg.getGraphics();
-				gTxt.setFont(jg2d2.getFont());
-				gTxt.setColor(Color.BLACK);
-				gTxt.drawString(sku.getDevice(), 0, stringH);
-				
-				if (isFlipped)
-					txtImg = BImage.flipHorizontal(txtImg);
-				
-				try {
-					
-					jg2d2.drawImage(txtImg,
+				if (sku.isFloating() && !sku.getProduct().equals(Product.HYBRID_GEL)) {
+					jg2d2.setColor(Color.BLACK);
+					jg2d2.drawString(sku.getDevice(),
 						(imgPosX + ((img.getWidth(null) / 2) - (stringW / 2))),
-						(imgPosY + (img.getHeight(null) / 2) + (fontSize / 2)),
-						null
-					);
-					
-				} catch (Exception exc) {
-					JLog.error(exc.getMessage());
-					JLog.printStackTrace(exc);
+						(imgPosY + img.getHeight(null) + fontSize + 40));
 				}
-				
-				//gTxt.dispose();
+				else {
+					
+					BufferedImage txtImg = new BufferedImage(stringW, stringH, BufferedImage.TYPE_INT_ARGB);
+					Graphics2D gTxt = (Graphics2D) txtImg.getGraphics();
+					gTxt.setFont(jg2d2.getFont());
+					gTxt.setColor(Color.BLACK);
+					gTxt.drawString(sku.getDevice(), 0, stringH);
+					
+					if (isFlipped)
+						txtImg = BImage.flipHorizontal(txtImg);
+					
+					try {
+						
+						jg2d2.drawImage(txtImg,
+							(imgPosX + ((img.getWidth(null) / 2) - (stringW / 2))),
+							(imgPosY + (img.getHeight(null) / 2) + (fontSize / 2)),
+							null
+						);
+						
+					} catch (Exception exc) {
+						JLog.error(exc.getMessage());
+						JLog.printStackTrace(exc);
+					}
+					
+					//gTxt.dispose();
+				}
 			}
 			
 			jg2d2.setColor(Color.WHITE);
@@ -354,10 +377,10 @@ public class Renderer implements Callable<Object> {
 			sb.append(skuPoName);
 			
 			String imagePath = outDir + skuPoName + "_" + jig.getGroupCode() + "_" + jig.getIndex() + "-" + jig.getSkus().size() + ".tif";
-			BImage.saveImage(bimg, "tif", imagePath, false);
+			BImage.saveImage(bimg, "tif", imagePath, false, 1f);
 			
 			imagePath = outDir + skuPoName + "_"+ jig.getGroupCode() + "_" + jig.getIndex() + "-" + jig.getSkus().size() + "-W.tif";
-			BImage.saveImage(bimg2, "tif", imagePath, false);
+			BImage.saveImage(bimg2, "tif", imagePath, false, 1f);
 		}
 		catch (Exception e) {
 			

@@ -8,11 +8,12 @@ import java.awt.event.WindowEvent;
 import java.awt.event.WindowListener;
 
 import javax.imageio.ImageIO;
+import javax.swing.JOptionPane;
 
+import JLog2.JLog;
 
 import hudgins.bobby.UI.AbstractMainUi;
 import hudgins.bobby.data.BProp;
-import hudgins.bobby.logging.JLog;
 import iren.ui.sections.ActionPanel;
 import iren.ui.sections.LogPanel;
 import iren.ui.sections.OptionsPanel;
@@ -28,7 +29,11 @@ public class MainUI extends AbstractMainUi {
 		
 		setTitle("Iren v" + BProp.get("applicationVersion"));
 		setLayout(new BorderLayout());
-		setMinimumSize(new Dimension(300, 300));
+		
+		Dimension size = new Dimension(450, 300);
+		setSize(size);
+		setMinimumSize(size);
+		setPreferredSize(size);
 		
 		try {
 			Image img = ImageIO.read(getClass().getResourceAsStream("/icon.png"));
@@ -54,9 +59,8 @@ public class MainUI extends AbstractMainUi {
 		MainUI.getJComp("startButton").setEnabled(enabled);
 		MainUI.getJComp("settingsButton").setEnabled(enabled);
 		MainUI.getJComp("poNumberTextArea").setEnabled(enabled);
-		MainUI.getJComp("amalgamatedPoCheckBox").setEnabled(enabled);
-		MainUI.getJComp("poCountryComboBox").setEnabled(enabled);
-		MainUI.getJComp("poLocationComboBox").setEnabled(enabled);
+		MainUI.getJComp("sageServerComboBox").setEnabled(enabled);
+		MainUI.getJComp("pickerComboBox").setEnabled(enabled);
 		MainUI.getJComp("combiCheckBox").setEnabled(enabled);
 	}
 	
@@ -65,7 +69,35 @@ public class MainUI extends AbstractMainUi {
 
 			@Override
 			public void windowOpened(WindowEvent e) {
-				MainUI.getJComp("poCountryComboBox").requestFocus();
+				
+				if (BProp.getBoolean("drecoEnabled")) {
+					
+					try { dreco.Setup.prepare(); }
+					catch (Exception exc) {
+						
+						Exception exception = new Exception(
+								"Dreco Setup Error", exc);
+						
+						JLog.printStackTrace(exception);
+						
+						MainUI.showMessage("Dreco Setup Error", "<html>An error report has been sent</html>", JOptionPane.ERROR_MESSAGE);
+					}
+					
+					try {
+						
+						if (dreco.resource.ResourceManager.haveUpdates()) {
+							MainUI.showMessage("Update Available", "<html>Resources update is available!<br>"
+								+ "Please go to <b>Settings</b> and then click <b>Update Resources</b></html>", JOptionPane.INFORMATION_MESSAGE);
+						}
+						
+					} catch (Exception exc) {
+					
+						JLog.printStackTrace(exc);
+						MainUI.showMessage("Resource Update Check Error", exc.getMessage(), JOptionPane.ERROR_MESSAGE);
+					}
+				}
+				
+				MainUI.getJComp("sageServerComboBox").requestFocus();
 			}
 
 			@Override

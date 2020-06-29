@@ -8,16 +8,19 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.IOException;
 
+import JLog2.JLog;
+
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.border.EmptyBorder;
 import hudgins.bobby.UI.GBC;
 import hudgins.bobby.data.BProp;
-import hudgins.bobby.logging.JLog;
 import iren.ui.MainUI;
 import iren.ui.SettingsUI;
+import iren.ui.controllers.UpdateButton;
 
 public class SettingsPanel extends JPanel {
 
@@ -51,9 +54,37 @@ public class SettingsPanel extends JPanel {
 		replicationDir(row++);
 		jigFontSize(row++);
 		
+		drecoReplication(row++);
+		cleanupFiles(row++);
 		saveCancelButton(row++);
 		
 		MainUI.addJComp(parent, this, "settingsPanel", BorderLayout.CENTER);
+	}
+	
+	private void drecoReplication(int row) {
+
+		JLabel lbl = new JLabel("Enable Dreco Replication");
+		lbl.setFont(defaultLabelFont);
+		GBC gbc = new GBC(0, row);
+		MainUI.addJComp(this, lbl, "settings_drecoReplicationLabel", gbc);
+		
+		JCheckBox vlu = new JCheckBox("", BProp.getBoolean("drecoEnabled"));
+		GBC gbc2 = new GBC(1, row);
+		MainUI.addJComp(this, vlu, "settings_drecoReplicationValue", gbc2);
+		
+	}
+	
+	private void cleanupFiles(int row) {
+
+		JLabel lbl = new JLabel("Auto cleanup files");
+		lbl.setFont(defaultLabelFont);
+		GBC gbc = new GBC(0, row);
+		MainUI.addJComp(this, lbl, "settings_cleanupFilesLabel", gbc);
+		
+		JCheckBox vlu = new JCheckBox("", BProp.getBoolean("autoCleanupEnabled"));
+		GBC gbc2 = new GBC(1, row);
+		MainUI.addJComp(this, vlu, "settings_autoCleanupValue", gbc2);
+		
 	}
 	
 	private void javaVersionLabel(int row) {
@@ -161,19 +192,44 @@ public class SettingsPanel extends JPanel {
 	}
 	
 	private void saveCancelButton(int row) {
+
+		JPanel btnPnl = new JPanel();
+		btnPnl.setLayout(new GridBagLayout());
+		
+		GBC gbc3 = new GBC(0, row);
+		gbc3.gridwidth = 3;
+		gbc3.anchor = GBC.SOUTHEAST;
+		gbc3.weightx = 1;
+		gbc3.weighty = 1;
+		
+		MainUI.addJComp(this, btnPnl, "settings_saveCancelPanel", gbc3);
+		
+		
+		if (BProp.getBoolean("drecoEnabled")) {
+			
+			UpdateButton upd = new UpdateButton(this);
+			
+			GBC gbc0 = new GBC();
+			gbc0.anchor = GBC.SOUTHWEST;
+			gbc0.weightx = 1;
+			gbc0.weighty = 1;
+			gbc0.fill = GBC.NONE;
+	
+			MainUI.addJComp(btnPnl, upd, "settings_updateButton", gbc0);
+		}
+		
 		
 		JButton cnl = new JButton("Cancel");
 		cnl.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				SettingsUI.self.close();	
+				SettingsUI.self.close();
 			}
 		});
 		
-		GBC gbc = new GBC();
+		GBC gbc = new GBC(1, 0);
 		gbc.anchor = GBC.SOUTHEAST;
-		gbc.weightx = 1;
-		gbc.weighty = 1;
+		gbc.weightx = 0;
 		gbc.fill = GBC.NONE;
 		
 		JButton sve = new JButton("Save");
@@ -202,24 +258,23 @@ public class SettingsPanel extends JPanel {
 					((JTextField) MainUI.getJComp("settings_simultaneousDownloadValue")).getText());
 				BProp.update("jig_font_size",
 					((JTextField) MainUI.getJComp("settings_jigFontSizeValue")).getText());
+				
+				String drecoEnabled = ((JCheckBox) MainUI.getJComp("settings_drecoReplicationValue")).isSelected() ?
+						"true" : "false";
+				BProp.update("drecoEnabled", drecoEnabled);
+				
+				String autoCleanupEnabled = ((JCheckBox) MainUI.getJComp("settings_autoCleanupValue")).isSelected() ?
+						"true" : "false";
+				BProp.update("autoCleanupEnabled", autoCleanupEnabled);
 			}
 		});
 		
-		GBC gbc2 = new GBC(1, 0);
+		GBC gbc2 = new GBC(2, 0);
 		gbc2.weightx = 0;
 		gbc2.anchor = GBC.SOUTHEAST;
 		gbc2.fill = GBC.NONE;
-
-		JPanel btnPnl = new JPanel();
-		btnPnl.setLayout(new GridBagLayout());
-		GBC gbc3 = new GBC(0, row);
-		gbc3.gridwidth = 2;
-		gbc3.anchor = GBC.SOUTHEAST;
-		gbc3.weightx = 1;
-		gbc3.weighty = 1;
 		
 		MainUI.addJComp(btnPnl, cnl, "settings_cancelButton", gbc);
 		MainUI.addJComp(btnPnl, sve, "settings_saveButton", gbc2);
-		MainUI.addJComp(this, btnPnl, "settings_saveCancelPanel", gbc3);
 	}
 }

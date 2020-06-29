@@ -23,17 +23,20 @@ import javax.imageio.ImageIO;
 import hudgins.bobby.data.BPath;
 import hudgins.bobby.data.BProp;
 import hudgins.bobby.imaging.BImage;
-import hudgins.bobby.logging.JLog;
 import hudgins.bobby.process.BProgressMonitor;
 import hudgins.bobby.process.BThread;
-import iren.entities.Sku;
+import hudgins.bobby.data.Sku;
+import iren.entities.PO;
 import iren.entities.Product;
 import iren.entities.ReplicationMeasure;
 
+import JLog2.JLog;
+
 public class HighResReplicator implements Callable<Object> {
 
-	protected Sku sku;
-	protected String poLocation;
+	protected PO po;
+	protected Sku Sku;
+	protected int Picker;
 	
 	protected static ConcurrentLinkedQueue<HighResReplicator> replicators = new ConcurrentLinkedQueue<>();
 	protected static int running = 0;
@@ -44,9 +47,9 @@ public class HighResReplicator implements Callable<Object> {
 	
 	protected static BProgressMonitor bpm;
 	
-	public static void addToQueue(Sku sku, String poLoc) {
+	public static void addToQueue(PO po, int picker) {
 		
-		replicators.add(new HighResReplicator(sku, poLoc));
+		replicators.add(new HighResReplicator(po, picker));
 		bpm.incrementTotalProgress();
 		
 		if (!isRunning)
@@ -127,9 +130,10 @@ public class HighResReplicator implements Callable<Object> {
 		}
 	}
 	
-	public HighResReplicator(Sku s, String poLoc) {
-		sku = s;
-		poLocation = poLoc;
+	public HighResReplicator(PO po, int picker) {
+		this.po = po;
+		Sku = po.getSku();
+		Picker = picker;
 	}
 
 	@Override
@@ -137,18 +141,18 @@ public class HighResReplicator implements Callable<Object> {
 
 		try {
 
-			bpm.updateSubStatus(sku.getSku());
+			bpm.updateSubStatus(Sku.getSku());
 			
-			if (sku.getProduct().equals(Product.LEATHER_WALLET))
-				LeatherReplicator.replicate(sku, poLocation);
+			if (Sku.getProduct().equals(Product.LEATHER_WALLET))
+				LeatherReplicator.replicate(po, Picker);
 			else
 				replicate();
 			
 		} catch (Exception exc) {
 
-			bpm.updateSubStatus(sku.getSku() + " - Replication Error: " + exc.getMessage());
+			bpm.updateSubStatus(Sku.getSku() + " - Replication Error: " + exc.getMessage());
 			JLog.printStackTrace(exc);
-			errors.put(sku.getSku(), exc);
+			errors.put(Sku.getSku(), exc);
 		}
 
 		bpm.incrementProgress();
@@ -159,7 +163,7 @@ public class HighResReplicator implements Callable<Object> {
 	
 	protected void replicate() throws Exception {
 		
-		String imagePath = BPath.fixSeparator(BProp.get("downloadDir")) + sku.getRawImagePath().toString();
+		String imagePath = BPath.fixSeparator(BProp.get("downloadDir")) + Sku.getRawImagePath().toString();
 		BufferedImage img = null;
 		
 		try {
@@ -172,28 +176,31 @@ public class HighResReplicator implements Callable<Object> {
 		if (img == null) {
 			bpm.updateSubStatus("Unable to load image: " + imagePath);
 			Exception exc = new Exception("Unable to load " + imagePath);
-			errors.put(sku.getSku(), exc);
+			errors.put(Sku.getSku(), exc);
 			throw exc;
 		}
 		
-		ReplicationMeasure rm = ReplicationMeasure.get(sku);
+		ReplicationMeasure rm = ReplicationMeasure.get(Sku);
 		Dimension imageSize = new Dimension(
 			rm.getSize().width - rm.getInsets().left - rm.getInsets().right,
 			rm.getSize().height - rm.getInsets().top - rm.getInsets().bottom
 		);
 			
 		String extension = "jpg";
-		if (sku.isFloating())
+		if (Sku.isFloating())
 			extension = "png";
 		
-		String path = BProp.get("replicationDir").replace("/", File.separator) + sku.getSku() + "." + extension;
-		sku.setReplicatedImagePath(Paths.get(path));
+		String path = BProp.get("replicationDir").replace("/", File.separator) + Sku.getSku() + "." + extension;
+		if (Sku.isCustomCase())
+			path = BProp.get("replicationDir").replace("/", File.separator) + Sku.getSku() + "-" + po.getSrn() + extension;
+		
+		Sku.setReplicatedImagePath(Paths.get(path));
 
-		BufferedImage image = BImage.fillSizeAndCrop(img, imageSize, sku.isFloating());
+		BufferedImage image = BImage.fillSizeAndCrop(img, imageSize, Sku.isFloating());
 		
 			
 			// Attach Head Case logo if applicable
-			if (sku.hasLogo() && !sku.isCustomCase()) {
+			if (Sku.hasLogo() && !Sku.isCustomCase()) {
 				
 				try {
 				
@@ -214,19 +221,19 @@ public class HighResReplicator implements Callable<Object> {
 					int logoYPos = image.getHeight(null) - logoImg.getHeight(null) - logoPosn.y;
 					int logoXPos = logoPosn.x;
 	
-					if (sku.getLogoForegroundColor() != null)
-						logoImg = BImage.colorOverlay(logoImg, sku.getLogoForegroundColor(), true);
+					if (Sku.getLogoForegroundColor() != null)
+						logoImg = BImage.colorOverlay(logoImg, Sku.getLogoForegroundColor(), true);
 	
-					if (sku.getLogoBackgroundColor() != null || sku.isFloating()) {
+					if (Sku.getLogoBackgroundColor() != null || Sku.isFloating()) {
 	
 						Composite cmp = g.getComposite();
 						
-						if (sku.isFloating()) {
+						if (Sku.isFloating()) {
 							g.setComposite(AlphaComposite.Clear);
 							g.setColor(Color.RED);
 						}
 						else {
-							g.setColor(sku.getLogoBackgroundColor());
+							g.setColor(Sku.getLogoBackgroundColor());
 						}
 						
 						g.fillRect(logoXPos, logoYPos, logoImg.getWidth(null), logoImg.getHeight(null));
@@ -243,7 +250,7 @@ public class HighResReplicator implements Callable<Object> {
 				}
 			}
 
-		BImage.saveImage(image, extension, path, sku.isFloating());
+		BImage.saveImage(image, extension, path, Sku.isFloating(), 1f);
 		FloorManager.addToQueue(Paths.get(path));
 	}
 

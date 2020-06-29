@@ -10,14 +10,11 @@ import org.apache.commons.lang3.SystemUtils;
 import hudgins.bobby.UI.GBC;
 import iren.ui.MainUI;
 
-public class PoLocationComboBox extends JComboBox<String> {
+public class PickerComboBox extends JComboBox<String> {
 
-	/**
-	 * 
-	 */
 	private static final long serialVersionUID = 2001629309491180807L;
 
-	public PoLocationComboBox(Container parent) {
+	public PickerComboBox(Container parent) {
 
 		addItem("UK");
 		addItem("PH");
@@ -31,6 +28,6 @@ public class PoLocationComboBox extends JComboBox<String> {
 		gbc.insets = insets;
 		gbc.fill = GBC.NONE;
 		
-		MainUI.addJComp(parent, this, "poLocationComboBox", gbc);
+		MainUI.addJComp(parent, this, "pickerComboBox", gbc);
 	}
 }

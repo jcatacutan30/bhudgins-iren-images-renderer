@@ -3,15 +3,18 @@ package iren.entities;
 import java.awt.Dimension;
 import java.io.IOException;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
+
+import JLog2.JLog;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import hudgins.bobby.data.BProp;
 import hudgins.bobby.data.DataQuery;
-import hudgins.bobby.logging.JLog;
 
 public class JigDeviceMeasure {
 	
@@ -20,8 +23,11 @@ public class JigDeviceMeasure {
 		Map <
 			String, // ProductCode
 			Map <
-				String, // DeviceCode
-				JigDeviceMeasure
+				String, // Device
+				Map<
+					String, // GroupCode
+					JigDeviceMeasure
+				>
 			>
 		>
 	> details = new HashMap<>();
@@ -31,6 +37,10 @@ public class JigDeviceMeasure {
 	private int height;
 	
 	private int borderRadius;
+	
+	private int nmBorderRadius = 0;
+	private int nmPaddingX = 0;
+	private int nmPaddingY = 0;
 	
 	private JsonNode extra;
 	
@@ -51,7 +61,38 @@ public class JigDeviceMeasure {
 			
 			if (extra.has("BorderRadius"))
 				borderRadius = extra.get("BorderRadius").asInt();
+			
+			if (extra.has("NonMasked")) {
+				
+				JsonNode nmNode = extra.get("NonMasked");
+				
+				if (nmNode.has("Padding")) {
+					
+					JsonNode nmPaddingNode = nmNode.get("Padding");
+					
+					if (nmPaddingNode.has("X"))
+						nmPaddingX = nmPaddingNode.get("X").asInt();
+					if (nmPaddingNode.has("Y"))
+						nmPaddingY = nmPaddingNode.get("Y").asInt();
+				}
+				
+				if (nmNode.has("BorderRadius"))
+					nmBorderRadius = nmNode.get("BorderRadius").asInt();
+					
+			}
 		}
+	}
+	
+	public int getNmPaddingX() {
+		return nmPaddingX;
+	}
+	
+	public int getNmPaddingY() {
+		return nmPaddingY;
+	}
+	
+	public int getNmBorderRadius() {
+		return nmBorderRadius;
 	}
 	
 	public int getBorderRadius() {
@@ -74,13 +115,9 @@ public class JigDeviceMeasure {
 		return extra;
 	}
 
-	public static synchronized JigDeviceMeasure get(String mf, String prod, String dvc) throws Exception {
+	public static synchronized JigDeviceMeasure get(String mf, String prod, String dvc, boolean isCombi) throws Exception {
 		
 		if (details.size() == 0)
-			fetchDetails();
-		
-		if (!details.containsKey(mf) || !details.get(mf).containsKey(prod)
-				|| !details.get(mf).get(prod).containsKey(dvc))
 			fetchDetails();
 		
 		
@@ -92,10 +129,27 @@ public class JigDeviceMeasure {
 		
 		if (!details.get(mf).get(prod).containsKey(dvc))
 			throw new Exception(mf + " " + prod + " " + dvc + " jig device measurement does not exist");
+
 		
-		JLog.debug(mf + ", " + prod + ", " + dvc + " = " + details.get(mf).get(prod).get(dvc).getBorderRadius());
+		ArrayList<String> codeList = new ArrayList<>(details.get(mf).get(prod).get(dvc).keySet());
+		String groupCodes = Arrays.toString(codeList.toArray(new String[] {}));
+		JLog.debug("Available Group Codes:" + groupCodes);
 		
-		return details.get(mf).get(prod).get(dvc);
+		String groupCode = "-";
+		if (!isCombi)
+			groupCode = dvc;
+		else if (!details.get(mf).get(prod).get(dvc).containsKey(groupCode)
+				&& groupCode.equals("-")) {
+			groupCode = codeList.get(0);
+		}
+		
+		if (!details.get(mf).get(prod).get(dvc).containsKey(groupCode))
+			throw new Exception(mf + " " + prod + " " + dvc + " " + groupCode + " jig device measurement does not exist");
+
+		
+		JLog.debug("JigDeviceMeasure: " + mf + ", " + prod + ", " + groupCode + ", " + dvc + " , " + isCombi);
+		
+		return details.get(mf).get(prod).get(dvc).get(groupCode);
 	}
 	
 	public static synchronized void fetchDetails() throws SQLException {
@@ -112,7 +166,7 @@ public class JigDeviceMeasure {
 			String mf = dq.getString("Manufacturer");
 			String pd = dq.getString("ProductCode");
 			String dv = dq.getString("UnitCode");
-			
+
 			String gc = dq.getString("GroupCode");
 			if (dq.wasNull())
 				gc = "-";
@@ -121,11 +175,15 @@ public class JigDeviceMeasure {
 			if (dq.wasNull())
 				ex = null;
 			
+			
 			if (!details.containsKey(mf))
 				details.put(mf, new HashMap<>());
 			
 			if (!details.get(mf).containsKey(pd))
 				details.get(mf).put(pd, new HashMap<>());
+			
+			if (!details.get(mf).get(pd).containsKey(dv))
+				details.get(mf).get(pd).put(dv, new HashMap<>());
 			
 			try {
 				
@@ -135,12 +193,14 @@ public class JigDeviceMeasure {
 				details
 					.get(mf)
 					.get(pd)
-					.put(dv, jdm);
+					.get(dv)
+					.put(gc, jdm);
 				
 			} catch (Exception exc) {
 				
 				dq.close();
 
+				JLog.debug("Extra: " + ex);
 				JLog.error(exc.getMessage());
 				JLog.printStackTrace(exc);
 				

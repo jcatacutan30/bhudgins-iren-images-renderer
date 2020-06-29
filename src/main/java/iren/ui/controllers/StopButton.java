@@ -15,6 +15,7 @@ import javax.swing.border.EmptyBorder;
 
 import org.apache.commons.lang3.SystemUtils;
 
+import bhi.BHI;
 import hudgins.bobby.UI.GBC;
 import hudgins.bobby.process.KillSwitch;
 import iren.ui.MainUI;
@@ -72,6 +73,8 @@ public class StopButton extends JButton implements ActionListener {
 
 	@Override
 	public void actionPerformed(ActionEvent e) {
+		
+		BHI.log("Stop Render Button Click");
 		KillSwitch.turnOn();
 	}
 }

@@ -9,7 +9,6 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.File;
 import java.io.IOException;
-
 import javax.imageio.ImageIO;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
@@ -17,10 +16,11 @@ import javax.swing.border.EmptyBorder;
 
 import org.apache.commons.lang3.SystemUtils;
 
+import JLog2.JLog;
+
 import hudgins.bobby.UI.GBC;
 import hudgins.bobby.data.BPath;
 import hudgins.bobby.data.BProp;
-import hudgins.bobby.logging.JLog;
 import iren.ui.MainUI;
 
 public class OutputButton extends JButton implements ActionListener {
@@ -77,12 +77,13 @@ public class OutputButton extends JButton implements ActionListener {
 	public void actionPerformed(ActionEvent e) {
 
 		String dir = BPath.fixSeparator(BProp.get("outputDir"));
+		File file = new File(dir);
+		File file2 = file.getParentFile();
 		
-		try {
-			Desktop.getDesktop().open(new File(dir));
-		}
-		catch (Exception exc) {
-			JLog.error("Unable to open " + dir);
-		}
+		try { Desktop.getDesktop().open(file); return; }
+		catch (Exception exc) { JLog.error("Unable to open " + dir); }
+
+		try { Desktop.getDesktop().open(file2); return; }
+		catch (Exception exc) { JLog.error("Unable to open /"); }
 	}
 }

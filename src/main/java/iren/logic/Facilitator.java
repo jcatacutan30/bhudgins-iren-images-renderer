@@ -2,22 +2,32 @@ package iren.logic;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
 
+import JLog2.JLog;
+import QueueProcess.ICallback;
+import QueueProcess.IProgressListener;
+import iren.dreco.DrecoReplicator;
+import iren.entities.DownloadItem;
 import iren.entities.Jig;
 import iren.entities.PO;
 import iren.ui.MainUI;
 import iren.ui.sections.ProgressPanel;
-import hudgins.bobby.logging.JLog;
+import hudgins.bobby.data.BProp;
 import hudgins.bobby.process.BProgressMonitor;
 import hudgins.bobby.process.BThread;
 import hudgins.bobby.process.KillSwitch;
@@ -25,29 +35,26 @@ import hudgins.bobby.process.KillSwitchException;
 
 public class Facilitator implements Callable<Object> {
 	
-	private int PoType;
-	private String PoLocation;
+	private int SageServer;
+	private int Mfg;
 	private boolean IsCombi;
+	
 	private List<String> PoNumbers;
 	private List<PO> Pos;
+	
 	private List<ChangeListener> listeners = new ArrayList<>();
 	private BProgressMonitor bpm;
+	
 
-	public Facilitator(boolean isAmg, boolean isCombi, String poType, String poLocation, String pos) {
+	private ExecutorService execService = Executors.newCachedThreadPool();
+	private DownloadFacilitator dfac;
+
+	public Facilitator(int sageServer, int mfg, boolean isCombi,  String pos) {
 		
 		reset();
-
-		PoType = PO.TYPE_PH;
-		if (poType.equals("FL"))
-			PoType = PO.TYPE_FL;
-		else if (poType.equals("UK"))
-			PoType = PO.TYPE_UK;
-
-		PoLocation = poLocation;
 		
-		if (isAmg)
-			PoType -= 3;
-		
+		SageServer = sageServer;
+		Mfg = mfg;
 		IsCombi = isCombi;
 		
 		PoNumbers = Arrays.asList(pos.split("\\s+"));
@@ -59,9 +66,22 @@ public class Facilitator implements Callable<Object> {
 		bpm.addListener((ProgressPanel) MainUI.getJComp("progressPanel"));
 
 		FloorManager.setBpm(bpm);
-		Downloader.setProgressMonitor(bpm);
+//		Downloader.setProgressMonitor(bpm);
+		DrecoReplicator.setBPM(bpm);
 		HighResReplicator.setProgressMonitor(bpm);
 		Renderer.setProgressMonitor(bpm);
+
+		ICallback icb = new ICallback() {
+			public boolean downloadDone = false;
+			public Collection<Throwable> dlErrors;
+			@Override
+			public void done(Collection<Throwable> errors) {
+				downloadDone = true;
+				dlErrors = errors;
+			}
+		};
+		
+		dfac = new DownloadFacilitator(execService, icb, bpm);
 	}
 	
 	public void reset() {
@@ -73,7 +93,7 @@ public class Facilitator implements Callable<Object> {
 			bpm.reset();
 		
 		Jig.reset();
-		Downloader.reset();
+//		Downloader.reset();
 		HighResReplicator.reset();
 		Renderer.reset();
 	}
@@ -86,7 +106,11 @@ public class Facilitator implements Callable<Object> {
 	@Override
 	public Object call() throws Exception {
 		
-		bpm.updateMainStatus("Step 1 of 5 - Preparation");
+		int totalSteps = 5;
+		if (!BProp.getBoolean("autoCleanupEnabled"))
+			totalSteps = 4;
+		
+		bpm.updateMainStatus("Step 1 of " + totalSteps + " - Preparation");
 		bpm.updateSubStatus("Fetching POs from database...");
 		
 		try {
@@ -94,7 +118,7 @@ public class Facilitator implements Callable<Object> {
 			Callable<Object> clbl = new Callable<Object>() {
 				@Override
 				public Object call() throws Exception {
-					return PO.getPos(PoNumbers, PoType);
+					return PO.getPos(PoNumbers, SageServer, bpm);
 				}
 			};
 			
@@ -131,42 +155,75 @@ public class Facilitator implements Callable<Object> {
 		// RAW IMAGE DOWNLOADS
 		//
 		bpm.reset();
-		bpm.updateMainStatus("Step 2 of 5 - Images Download");
+		bpm.updateMainStatus("Step 2 of " + totalSteps + " - Images Download / Dreco2 Replication");
 		
-		for (PO po : Pos)
-			Downloader.addToQueue(po);
 		
-		while (Downloader.isRunning()) {
+		try {
+
+			for (PO po : Pos) {
+				if (BProp.getBoolean("drecoEnabled")
+						&& po.isDrecoReplicated())
+					bpm.incrementTotalProgress();
+			}
+			
+			for (PO po : Pos) {
+				
+				if (BProp.getBoolean("drecoEnabled")
+						&& po.isDrecoReplicated()) {
+
+					if (KillSwitch.isOn())
+						return kill();
+
+					DrecoReplicator.replicate(po);
+					bpm.incrementProgress();
+				}
+				else {
+					dfac.addToQueue(new DownloadItem(po.getSku(), po.getSrn()));
+//					Downloader.addToQueue(po);
+				}
+			}
+			
+		} catch (Exception exc) {
+			JLog.printStackTrace(exc);
+		}
+		
+//		while (Downloader.isRunning()) {
+		while (!dfac.isDone()) {
+			JLog.debug("Downloader still running. Waiting...");
 			BThread.sleepSeconds(1);
 			if (KillSwitch.isOn()) {
-				Downloader.stop();
+//				Downloader.stop();
+				dfac.stop();
 				return kill();
 			}
 		}
 		
-		Map<String, Exception> downloadErrors = Downloader.getErrors();
-		for (Entry<String, Exception> error : downloadErrors.entrySet()) {
+		JLog.debug("Downloads completed. Checking for errors...");
+		
+//		Map<String, Exception> downloadErrors = Downloader.getErrors();
+		Map<String, Throwable> downloadErrors = dfac.getDownloadErrors();
+		for (Entry<String, Throwable> error : downloadErrors.entrySet()) {
 			JLog.error(error.getKey() + " - " + error.getValue().getMessage());
 			JLog.printStackTrace(error.getValue());
 		}
 
-		for (Future<Object> f : Downloader.getFutures()) {
-			
-			try {		
-				
-				f.get();
-				
-			} catch (ExecutionException ex1) {
-				
-				JLog.printStackTrace(ex1.getCause());
-				bpm.updateSubStatus("Downloader Error: " + System.lineSeparator() + ex1.getCause().getMessage());
-				
-			} catch (InterruptedException ex2) {
-				
-				JLog.printStackTrace(ex2);
-				bpm.updateSubStatus("Downloader Error: " + System.lineSeparator() + ex2.getMessage());
-			}
-		}
+//		for (Future<Object> f : Downloader.getFutures()) {
+//			
+//			try {
+//				
+//				f.get();
+//				
+//			} catch (ExecutionException ex1) {
+//				
+//				JLog.printStackTrace(ex1.getCause());
+//				bpm.updateSubStatus("Downloader Error: " + System.lineSeparator() + ex1.getCause().getMessage());
+//				
+//			} catch (InterruptedException ex2) {
+//				
+//				JLog.printStackTrace(ex2);
+//				bpm.updateSubStatus("Downloader Error: " + System.lineSeparator() + ex2.getMessage());
+//			}
+//		}
 		
 		bpm.updateSubStatus("Downloads Done");
 		
@@ -180,14 +237,14 @@ public class Facilitator implements Callable<Object> {
 		// HIGHRES REPLICATION
 		//
 		bpm.reset();
-		bpm.updateMainStatus("Step 3 of 5 Highres Replication");
+		bpm.updateMainStatus("Step 3 of " + totalSteps + " Highres Replication");
 
 		for (PO po : Pos) {
 			
 			if (downloadErrors.containsKey(po.getSku().getSku()))
 				continue;
 			
-			HighResReplicator.addToQueue(po.getSku(), PoLocation);
+			HighResReplicator.addToQueue(po, Mfg);
 		}
 		
 		// Wait for replication to finish
@@ -231,15 +288,17 @@ public class Facilitator implements Callable<Object> {
 
 
 		bpm.reset();
-		bpm.updateMainStatus("Step 4 of 5 Jigs Render");
+		bpm.updateMainStatus("Step 4 of " + totalSteps + " Jigs Render");
 		bpm.updateSubStatus("Rendering jigs...");
+		
+		String mfg = PO.pickerToCountryCode(Mfg);
 		
 		try {
 			
 			for (PO po : Pos) {
 				if (!downloadErrors.containsKey(po.getSku().getSku())
 						&& !replicationErrors.containsKey(po.getSku().getSku())) {					
-					Jig.addPo(PoLocation, po, IsCombi);
+					Jig.addPo(mfg, po, IsCombi);
 				}
 			}
 			
@@ -302,9 +361,12 @@ public class Facilitator implements Callable<Object> {
 		//
 		// CLEAN UP
 		//
-		bpm.updateMainStatus("Step 5 of 5 - Cleanup");
-		bpm.updateSubStatus("Deleting temporary files...");
-		FloorManager.clean();
+		if (BProp.getBoolean("autoCleanupEnabled")) {
+			
+			bpm.updateMainStatus("Step 5 of " + totalSteps + " - Cleanup");
+			bpm.updateSubStatus("Deleting temporary files...");
+			FloorManager.clean();
+		}
 		
 		bpm.updateMainStatus("Render Completed");
 		bpm.updateSubStatus("");
@@ -313,7 +375,7 @@ public class Facilitator implements Callable<Object> {
 		if (replicationErrors.size() > 0 || downloadErrors.size() > 0) {
 
 			Map<String, String> errors = new HashMap<>();
-			for (Entry<String, Exception> err : downloadErrors.entrySet()) {
+			for (Entry<String, Throwable> err : downloadErrors.entrySet()) {
 				errors.put(err.getKey(), "Download"
 					+ System.lineSeparator() + err.getValue().getMessage());
 			}

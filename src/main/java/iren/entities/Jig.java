@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 
+import hudgins.bobby.data.Sku;
+
 public class Jig {
 
 	private int index = 1;
@@ -61,25 +63,27 @@ public class Jig {
 
 	public static void addPo(String mfg, PO po, boolean isCombi) throws Exception {
 		
-		JigDeviceMeasure jdm = JigDeviceMeasure.get(mfg, po.getSku().getProduct(), po.getSku().getDevice());
+		JigDeviceMeasure jdm = JigDeviceMeasure.get(mfg, po.getSku().getProduct(), po.getSku().getDevice(), isCombi);
 		
-		String groupCode = jdm.getGroupCode();
-		if (!isCombi)
-			groupCode = po.getSku().getDevice();
+		String groupCode = (isCombi ? jdm.getGroupCode()
+				: po.getSku().getDevice());
+		
+		String jigListKey = (po.isPrime() ? "PRIME_" + groupCode : groupCode);
 		
 		Map<Integer, JigMeasure> jms = JigMeasure.get(mfg, po.getSku().getProduct(), groupCode);
 		
 		
-		if (!jigs.containsKey(jdm.getGroupCode()))
-			createJig(jdm.getGroupCode(), jms, isCombi);
+		if (!jigs.containsKey(jigListKey))
+			createJig(jigListKey, jms, isCombi);
 		
-		Jig jig = jigs.get(jdm.getGroupCode()).get(jigs.get(jdm.getGroupCode()).size() - 1);
+		Jig jig = jigs.get(jigListKey)
+				.get(jigs.get(jigListKey).size() - 1);
 		
 		for (int ctr = 0; ctr < po.getQuantity(); ctr++) {
 			
 			if (jig.isFull()) {
-				createJig(jdm.getGroupCode(), jms, isCombi);
-				jig = jigs.get(jdm.getGroupCode()).get(jigs.get(jdm.getGroupCode()).size() - 1);
+				createJig(jigListKey, jms, isCombi);
+				jig = jigs.get(jigListKey).get(jigs.get(jigListKey).size() - 1);
 			}
 			
 			jig.addSku(po.getSku());

@@ -5,7 +5,8 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 
 import org.apache.commons.io.FileUtils;
 
-import hudgins.bobby.logging.JLog;
+import JLog2.JLog;
+
 import hudgins.bobby.process.BProgressMonitor;
 
 public class FloorManager {

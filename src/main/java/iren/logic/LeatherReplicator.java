@@ -12,28 +12,58 @@ import java.nio.file.Paths;
 
 import javax.imageio.ImageIO;
 
+import org.apache.commons.io.FilenameUtils;
+
 import com.fasterxml.jackson.databind.JsonNode;
 
 import hudgins.bobby.data.BPath;
 import hudgins.bobby.data.BProp;
 import hudgins.bobby.imaging.BImage;
-import hudgins.bobby.logging.JLog;
+import hudgins.bobby.data.Sku;
 import iren.entities.JigDeviceMeasure;
-import iren.entities.Sku;
+import iren.entities.PO;
+import iren.ui.MainUI;
+import iren.ui.controllers.CombiCheckBox;
+
+import JLog2.JLog;
 
 public class LeatherReplicator {
 	
-	public static void replicate(Sku sku, String poLocation) throws Exception {
+	public static void replicate(PO po, int picker) throws Exception {
+		
+		Sku sku = po.getSku();
 
-		String imagePath = BPath.fixSeparator(BProp.get("downloadDir")) + sku.getRawImagePath().toString();
+		
+		String imagePath = BPath.fixSeparator(BProp.get("downloadDir"))
+				+ sku.getSku()  + "."
+				+ FilenameUtils.getExtension(sku.getRawImagePath().toString());
+		
+		if (sku.isCustomCase()) {
+			imagePath = BPath.fixSeparator(BProp.get("downloadDir"))
+					+ sku.getSku()  + "-"
+					+ po.getSrn() + "."
+					+ FilenameUtils.getExtension(sku.getRawImagePath().toString());
+			
+			imagePath = Paths.get(FilenameUtils.getFullPath(
+					BProp.get("downloadDir")), sku.getRawImagePath()
+					.toString()).toString();
+		}
+		
+		
+		JLog.debug(imagePath);
 		BufferedImage img = ImageIO.read(new File(imagePath));
 		
 		if (img == null)
 			throw new Exception("Unable to load " + imagePath);
 
-		JigDeviceMeasure jdm = JigDeviceMeasure.get(poLocation, sku.getProduct(), sku.getDevice());
+		String mf = PO.pickerToCountryCode(picker);
+
+		CombiCheckBox ccb = (CombiCheckBox) MainUI.getJComp("combiCheckBox");
+		JigDeviceMeasure jdm = JigDeviceMeasure.get(mf, sku.getProduct(), sku.getDevice(), ccb.isSelected());
 		
 		String savePath = BProp.get("replicationDir").replace("/", File.separator) + sku.getSku() + ".png";
+		if (sku.isCustomCase())
+			savePath = BProp.get("replicationDir").replace("/", File.separator) + sku.getSku() + "-" + po.getSrn() + ".png";
 		sku.setReplicatedImagePath(Paths.get(savePath));
 
 		BufferedImage image = null;
@@ -63,13 +93,9 @@ public class LeatherReplicator {
 
 			try {
 				
-				JLog.debug("Test 1");
 				BufferedImage design1stHalf = resize1stHalf(image, design1stHalfWidth, device1stHalfWidth);
-				JLog.debug("Test 2");
 				BufferedImage design2ndHalf = resize2ndHalf(image, design1stHalfWidth);
-				JLog.debug("Test 3");
 				image = combineHalves(design1stHalf, design2ndHalf);
-				JLog.debug("Test 4");
 				
 			} catch (Exception exc) {
 				JLog.printStackTrace(exc);
@@ -86,7 +112,7 @@ public class LeatherReplicator {
 			throw new Exception("Leather resize error", exc);
 		}
 
-		BImage.saveImage(image, "png", savePath, true);
+		BImage.saveImage(image, "png", savePath, true, 1f);
 		FloorManager.addToQueue(Paths.get(savePath));
 	}	
 	

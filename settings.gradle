@@ -1,4 +1,15 @@
 include ':HudginsBobby'
-project(':HudginsBobby').projectDir = new File("../../Documents/workspace/HudginsBobby")
+include ':Dreco'
+include ':BHI'
+include ':JLog2'
+include ':Insistor'
+include ':QueueProcess'
+
+project(':HudginsBobby').projectDir = new File("..\\HudginsBobby")
+project(':Dreco').projectDir = new File("..\\Dreco")
+project(':BHI').projectDir = new File("..\\BHI")
+project(':JLog2').projectDir = new File("..\\JLog2")
+project(':Insistor').projectDir = new File("..\\Insistor")
+project(':QueueProcess').projectDir = new File("..\\QueueProcess")
 
 rootProject.name = 'Iren'

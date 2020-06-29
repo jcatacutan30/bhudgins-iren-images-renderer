@@ -9,6 +9,7 @@ import java.util.Map;
 
 import hudgins.bobby.data.BProp;
 import hudgins.bobby.data.DataQuery;
+import hudgins.bobby.data.Sku;
 
 public class ReplicationMeasure {
 

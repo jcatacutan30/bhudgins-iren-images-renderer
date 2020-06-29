@@ -1,5 +1,7 @@
 package iren.entities;
 
+import hudgins.bobby.data.Sku;
+
 public class RawSizes {
 
 	private int width;

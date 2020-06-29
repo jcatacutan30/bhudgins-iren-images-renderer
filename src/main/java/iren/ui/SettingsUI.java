@@ -23,7 +23,7 @@ public class SettingsUI extends JDialog {
 
 		setTitle("Iren - Settings");
 		setLayout(new BorderLayout());
-		setMinimumSize(new Dimension(400, 300));
+		setMinimumSize(new Dimension(400, 350));
 		
 		addWindowListener(new java.awt.event.WindowAdapter() {
 		    @Override

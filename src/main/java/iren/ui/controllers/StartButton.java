@@ -19,10 +19,13 @@ import javax.swing.event.ChangeListener;
 
 import org.apache.commons.lang3.SystemUtils;
 
+import JLog2.JLog;
+import bhi.BHI;
 import hudgins.bobby.UI.GBC;
 import hudgins.bobby.process.BThread;
 import hudgins.bobby.process.KillSwitch;
 import hudgins.bobby.process.KillSwitchException;
+import iren.entities.PO;
 import iren.logic.Facilitator;
 import iren.ui.MainUI;
 import iren.ui.sections.ActionPanel;
@@ -79,6 +82,8 @@ public class StartButton extends JButton implements ActionListener, ChangeListen
 
 	@Override
 	public void actionPerformed(ActionEvent e) {
+		
+		BHI.log("Start Render Button Click");
 
 		PoNumberTextArea pnta = (PoNumberTextArea) MainUI.getJComp("poNumberTextArea");
 		if (pnta.getText().length() == 0) {
@@ -92,21 +97,18 @@ public class StartButton extends JButton implements ActionListener, ChangeListen
 		MainUI.getJComp("progressPanel").setVisible(true);
 		((LogTextArea) MainUI.getJComp("logTextArea")).setText("");
 		
-		AmalgamatedPoCheckBox apcb = (AmalgamatedPoCheckBox) MainUI.getJComp("amalgamatedPoCheckBox");
 		CombiCheckBox ccb = (CombiCheckBox) MainUI.getJComp("combiCheckBox");
-		PoCountryComboBox ptcb = (PoCountryComboBox) MainUI.getJComp("poCountryComboBox");
-		PoLocationComboBox plcb = (PoLocationComboBox) MainUI.getJComp("poLocationComboBox");
+		SageServerComboBox sageServerCb = (SageServerComboBox) MainUI.getJComp("sageServerComboBox");
+		PickerComboBox pickerCb = (PickerComboBox) MainUI.getJComp("pickerComboBox");
 
 		KillSwitch.turnOff();
 		ActionPanel.showButton("stop");
 		
-		Facilitator fac = new Facilitator(
-			apcb.isSelected(),
-			ccb.isSelected(),
-			(String) ptcb.getSelectedItem(),
-			(String) plcb.getSelectedItem(),
-			pnta.getText()
-		);
+		int sageServer = PO.sageServerFromString((String) sageServerCb.getSelectedItem());
+		int picker = PO.pickerFromString((String) pickerCb.getSelectedItem());
+		
+		Facilitator fac = new Facilitator(sageServer,
+				picker, ccb.isSelected(), pnta.getText());
 		
 		fac.addListener(this);
 		BThread.addCompService(fac);
