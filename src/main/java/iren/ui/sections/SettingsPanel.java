@@ -56,6 +56,7 @@ public class SettingsPanel extends JPanel {
 		
 		drecoReplication(row++);
 		cleanupFiles(row++);
+		splitPrime(row++);
 		saveCancelButton(row++);
 		
 		MainUI.addJComp(parent, this, "settingsPanel", BorderLayout.CENTER);
@@ -84,6 +85,19 @@ public class SettingsPanel extends JPanel {
 		JCheckBox vlu = new JCheckBox("", BProp.getBoolean("autoCleanupEnabled"));
 		GBC gbc2 = new GBC(1, row);
 		MainUI.addJComp(this, vlu, "settings_autoCleanupValue", gbc2);
+		
+	}
+	
+	private void splitPrime(int row) {
+
+		JLabel lbl = new JLabel("Separate Prime");
+		lbl.setFont(defaultLabelFont);
+		GBC gbc = new GBC(0, row);
+		MainUI.addJComp(this, lbl, "settings_splitPrimeLabel", gbc);
+		
+		JCheckBox vlu = new JCheckBox("", BProp.getBoolean("splitPrimeEnabled"));
+		GBC gbc2 = new GBC(1, row);
+		MainUI.addJComp(this, vlu, "settings_splitPrimeValue", gbc2);
 		
 	}
 	
@@ -266,6 +280,10 @@ public class SettingsPanel extends JPanel {
 				String autoCleanupEnabled = ((JCheckBox) MainUI.getJComp("settings_autoCleanupValue")).isSelected() ?
 						"true" : "false";
 				BProp.update("autoCleanupEnabled", autoCleanupEnabled);
+				
+				String splitPrimeEnabled = ((JCheckBox) MainUI.getJComp("settings_splitPrimeValue")).isSelected() ?
+						"true" : "false";
+				BProp.update("splitPrimeEnabled", splitPrimeEnabled);
 			}
 		});
 		

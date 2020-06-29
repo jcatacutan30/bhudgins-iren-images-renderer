@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 
+import hudgins.bobby.data.BProp;
 import hudgins.bobby.data.Sku;
 
 public class Jig {
@@ -68,7 +69,9 @@ public class Jig {
 		String groupCode = (isCombi ? jdm.getGroupCode()
 				: po.getSku().getDevice());
 		
-		String jigListKey = (po.isPrime() ? "PRIME_" + groupCode : groupCode);
+		String jigListKey = groupCode;
+		if (BProp.getBoolean("splitPrimeEnabled") && po.isPrime())
+			jigListKey = "PRIME_" + groupCode;
 		
 		Map<Integer, JigMeasure> jms = JigMeasure.get(mfg, po.getSku().getProduct(), groupCode);
 		
