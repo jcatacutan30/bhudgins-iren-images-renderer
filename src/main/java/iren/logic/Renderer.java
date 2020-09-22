@@ -285,6 +285,10 @@ public class Renderer implements Callable<Object> {
 				white = BImage.flipHorizontal(white);
 				isFlipped = true;
 			}
+			else if (sku.getProduct().equals(Product.H68)) {
+				img = BImage.flipHorizontal(img);
+				white = BImage.flipHorizontal(white);
+			}
 			
 			if (jdm.getNmBorderRadius() > 0) {
 				img = makeRoundedCorner(img, jdm.getNmBorderRadius());
@@ -304,7 +308,11 @@ public class Renderer implements Callable<Object> {
 			if (!sku.isFloating())
 				jg2d2.setFont(impact.deriveFont((float) fontSize + 60).deriveFont(Font.BOLD));
 			
-			int stringW = jg2d2.getFontMetrics().stringWidth(sku.getDevice());
+			String textOverWhite = sku.getDevice();
+			if (sku.getProduct().equals(Product.H83))
+				textOverWhite = sku.getProductColor() + " - " + sku.getDevice();
+			
+			int stringW = jg2d2.getFontMetrics().stringWidth(textOverWhite);
 			int stringH = jg2d2.getFontMetrics().getHeight();
 			
 			
@@ -312,7 +320,7 @@ public class Renderer implements Callable<Object> {
 				
 				if (sku.isFloating() && !sku.getProduct().equals(Product.HYBRID_GEL)) {
 					jg2d2.setColor(Color.BLACK);
-					jg2d2.drawString(sku.getDevice(),
+					jg2d2.drawString(textOverWhite,
 						(imgPosX + ((img.getWidth(null) / 2) - (stringW / 2))),
 						(imgPosY + img.getHeight(null) + fontSize + 40));
 				}
@@ -322,7 +330,7 @@ public class Renderer implements Callable<Object> {
 					Graphics2D gTxt = (Graphics2D) txtImg.getGraphics();
 					gTxt.setFont(jg2d2.getFont());
 					gTxt.setColor(Color.BLACK);
-					gTxt.drawString(sku.getDevice(), 0, stringH);
+					gTxt.drawString(textOverWhite, 0, stringH);
 					
 					if (isFlipped)
 						txtImg = BImage.flipHorizontal(txtImg);

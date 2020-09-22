@@ -143,7 +143,8 @@ public class HighResReplicator implements Callable<Object> {
 
 			bpm.updateSubStatus(Sku.getSku());
 			
-			if (Sku.getProduct().equals(Product.LEATHER_WALLET))
+			if (Sku.getProduct().equals(Product.LEATHER_WALLET)
+					|| Sku.getProduct().equals(Product.PASSPORT_HOLDER))
 				LeatherReplicator.replicate(po, Picker);
 			else
 				replicate();
