@@ -71,16 +71,20 @@ public class DownloadWorker extends AbstractWorker<DownloadItem> {
 		
 		
 		String basePath = BProp.get("imgPath");
+		String altBasePath = BProp.get("imgPath");
 		
 		if (item.getSku().isCustomCase()) {
 			
 			basePath = BProp.get("ccaseImgPath");
+			altBasePath = BProp.get("alternateCcaseImgPath");
 			
 			imagePath1 = CustomCase.getImagePath(item.getSrn());
 			if (imagePath1.startsWith("http"))
 				basePath = "";
-			
+
 			imagePath2 = imagePath1;
+			if (!imagePath1.startsWith("http"))
+				imagePath2 = altBasePath + imagePath1;
 		}
 		
 		item.getSku().setRawImagePath(Paths.get(imagePath1));

@@ -1,6 +1,5 @@
 package iren.entities;
 
-import JLog2.JLog;
 import hudgins.bobby.data.BProp;
 import hudgins.bobby.data.DataQuery;
 
@@ -22,10 +21,8 @@ public class CustomCase {
 				+ " AND f_photo_url IS NOT NULL"
 				+ " ORDER BY DATE(f_date_added) DESC"
 				+ " LIMIT 1";
-		
-		JLog.debug(query);
 
-		DataQuery dq = new DataQuery(BProp.get("db155_host"), BProp.get("db155_user"), BProp.get("db155_pass"));
+		DataQuery dq = new DataQuery(BProp.get("dbrds_host"), BProp.get("dbrds_user"), BProp.get("dbrds_pass"));
 		dq.query(query);
 		
 		if (!dq.next()) {

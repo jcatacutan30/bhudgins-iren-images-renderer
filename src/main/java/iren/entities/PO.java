@@ -138,8 +138,8 @@ public class PO {
 				+ " GROUP BY `otx`.`Buyer_Country`, `amgline`.`f_CustomLabel`"
 				+ " ORDER BY `amgline`.`f_CustomLabel`";
 	
-			DataQuery dq = new DataQuery(BProp.get("db155_host"),
-				BProp.get("db155_user"), BProp.get("db155_pass"));
+			DataQuery dq = new DataQuery(BProp.get("dbrds_host"),
+				BProp.get("db155_user"), BProp.get("dbrds_pass"));
 		
 			dq.query(query);
 			

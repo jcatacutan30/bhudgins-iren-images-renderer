@@ -12,15 +12,11 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
 
 import JLog2.JLog;
 import QueueProcess.ICallback;
-import QueueProcess.IProgressListener;
 import iren.dreco.DrecoReplicator;
 import iren.entities.DownloadItem;
 import iren.entities.Jig;
