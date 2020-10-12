@@ -309,14 +309,14 @@ public class Renderer implements Callable<Object> {
 				jg2d2.setFont(impact.deriveFont((float) fontSize + 60).deriveFont(Font.BOLD));
 			
 			String textOverWhite = sku.getDevice();
-			if (sku.getProduct().equals(Product.H83))
+//			if (sku.getProduct().equals(Product.H83))
 				textOverWhite = sku.getProductColor() + " - " + sku.getDevice();
 			
 			int stringW = jg2d2.getFontMetrics().stringWidth(textOverWhite);
 			int stringH = jg2d2.getFontMetrics().getHeight();
 			
 			
-			if (!jig.getGroupCode().startsWith("X-U-")) {
+//			if (!jig.getGroupCode().startsWith("X-U-")) {
 				
 				if (sku.isFloating() && !sku.getProduct().equals(Product.HYBRID_GEL)) {
 					jg2d2.setColor(Color.BLACK);
@@ -350,7 +350,7 @@ public class Renderer implements Callable<Object> {
 					
 					//gTxt.dispose();
 				}
-			}
+//			}
 			
 			jg2d2.setColor(Color.WHITE);
 			

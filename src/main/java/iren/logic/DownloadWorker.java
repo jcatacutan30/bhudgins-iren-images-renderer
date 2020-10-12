@@ -83,8 +83,6 @@ public class DownloadWorker extends AbstractWorker<DownloadItem> {
 				basePath = "";
 
 			imagePath2 = imagePath1;
-			if (!imagePath1.startsWith("http"))
-				imagePath2 = altBasePath + imagePath1;
 		}
 		
 		item.getSku().setRawImagePath(Paths.get(imagePath1));
@@ -100,7 +98,7 @@ public class DownloadWorker extends AbstractWorker<DownloadItem> {
 		if (huc.getResponseCode() != HttpURLConnection.HTTP_OK) {
 
 			item.getSku().setRawImagePath(Paths.get(imagePath2));
-			path = basePath + imagePath2;
+			path = altBasePath + imagePath2;
 			JLog.debug("Checking: " + path);
 			
 			url = new URL(path);
