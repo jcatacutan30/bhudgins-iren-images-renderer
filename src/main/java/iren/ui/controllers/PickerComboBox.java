@@ -19,6 +19,7 @@ public class PickerComboBox extends JComboBox<String> {
 		addItem("UK");
 		addItem("PH");
 		addItem("FL");
+		addItem("DE");
 
 		Insets insets = new Insets(0, 0, 0, 0);
 		if (SystemUtils.IS_OS_WINDOWS)

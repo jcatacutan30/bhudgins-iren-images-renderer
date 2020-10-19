@@ -32,6 +32,7 @@ public class PO {
 	public static final int PICKER_PH = 3;
 	public static final int PICKER_UK = 4;
 	public static final int PICKER_FL = 5;
+	public static final int PICKER_DE = 6;
 	
 	public PO(String sku, int qty, String ctry, Date dte, String pon, String srn, String son, Boolean ip) throws Exception {
 		this(sku, qty, ctry, dte, pon, srn, son, ip, null);
@@ -195,6 +196,8 @@ public class PO {
 			mf = "UK";
 		else if (picker == PO.PICKER_FL)
 			mf = "FL";
+		else if (picker == PO.PICKER_DE)
+			mf = "DE";
 		
 		return mf;
 	}
@@ -215,6 +218,8 @@ public class PO {
 			return PICKER_UK;
 		else if (ccode.equals("FL"))
 			return PICKER_FL;
+		else if (ccode.equals("DE"))
+			return PICKER_DE;
 		else
 			return PICKER_PH;
 	}
