@@ -32,8 +32,10 @@ public class LeatherReplicator {
 	public static void replicate(PO po, int picker) throws Exception {
 		
 		Sku sku = po.getSku();
-
 		
+		JLog.info(sku);
+
+		JLog.debug(sku.getRawImagePath().toString());
 		String imagePath = BPath.fixSeparator(BProp.get("downloadDir"))
 				+ sku.getSku()  + "."
 				+ FilenameUtils.getExtension(sku.getRawImagePath().toString());
@@ -49,8 +51,7 @@ public class LeatherReplicator {
 					.toString()).toString();
 		}
 		
-		
-		JLog.debug(imagePath);
+		JLog.error(imagePath);
 		BufferedImage img = ImageIO.read(new File(imagePath));
 		
 		if (img == null)

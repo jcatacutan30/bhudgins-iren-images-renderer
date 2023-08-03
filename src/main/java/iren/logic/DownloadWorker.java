@@ -1,5 +1,6 @@
 package iren.logic;
 
+import java.io.File;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -54,14 +55,12 @@ public class DownloadWorker extends AbstractWorker<DownloadItem> {
 		
 	
 		if (item.getSku().getProduct().equals(Product.LEATHER_WALLET)) {
-			
 			imagePath1 = item.getSku().getFamily() + "/" + item.getSku().getDesign() + "/"
 					+ item.getSku().getProduct() + "-" + item.getSku().getColor() + "-"
 					+ item.getSku().getDevice() + extension;
 			imagePath2 = imagePath1;
 		}
 		else {
-			
 			rsz = ReplicationMeasure.get(item.getSku()).getRawSizes();
 			imagePath1 = item.getSku().getFamily() + "/" + item.getSku().getDesign() + "/"
 					+ rsz.getWidthCategory() + "-" + rsz.getDesignCategoryUpdated(item.getSku()) + extension;
@@ -84,41 +83,40 @@ public class DownloadWorker extends AbstractWorker<DownloadItem> {
 
 			imagePath2 = imagePath1;
 		}
-		
-		item.getSku().setRawImagePath(Paths.get(imagePath1));
-		
 
-		String path = basePath + imagePath1;
-		JLog.debug("Checking: " + path);
-		
-		URL url = new URL(path);
-		HttpURLConnection huc =  (HttpURLConnection) url.openConnection();
-		huc.setRequestMethod("HEAD");
-		
-		if (huc.getResponseCode() != HttpURLConnection.HTTP_OK) {
-
+        
+        
+        Path rawPath1 = Paths.get(FilenameUtils.getFullPath(BProp.get("downloadDir")), imagePath1);
+        Path rawPath2 = Paths.get(FilenameUtils.getFullPath(BProp.get("downloadDir")), imagePath2);
+        String path = basePath + imagePath1;
+        
+        // Check if file 1 already exists in local | Skip download if file 1 exists
+        if (isHttpOrFileOk(rawPath1.toString())) {
+            JLog.debug("Existing | Skip Download | " + rawPath1.toString());
+            item.getSku().setRawImagePath(Paths.get(imagePath1));
+            return;
+        }
+        // Check if file 2 already exists in local | Skip download if file 2 exists
+        else if (isHttpOrFileOk(rawPath2.toString())) {
+            JLog.debug("Existing | Skip Download | " + rawPath2.toString());
 			item.getSku().setRawImagePath(Paths.get(imagePath2));
-			path = altBasePath + imagePath2;
-			JLog.debug("Checking: " + path);
-			
-			url = new URL(path);
-			huc =  (HttpURLConnection) url.openConnection();
+            return;
+        }
+        // File does not exist in local | Determine URL and check if valid HTTP 200 OK
+        else {
+            item.getSku().setRawImagePath(Paths.get(imagePath1));
+            if (!isHttpOrFileOk(path)) {
+                path = altBasePath + imagePath2;
+                if (!isHttpOrFileOk(path))
+                    throw new Exception("Unable to find image " + item.getSku().getSku() + " - " + path);
+                item.getSku().setRawImagePath(Paths.get(imagePath2));
+            }
+        }
 
-			if (huc.getResponseCode() != HttpURLConnection.HTTP_OK)
-				throw new Exception("Unable to find image " + item.getSku().getSku() + " - " + path);
-		}
-		
-		if (cache.contains(item.getSku().getRawImagePath().toString())
-				&& item.getSku().getRawImagePath().toFile().exists())
-			return;
-		
-		cache.add(item.getSku().getRawImagePath().toString());
-		
+
 		Path dstPath = Paths.get(FilenameUtils.getFullPath(
-				BProp.get("downloadDir")), item.getSku().getRawImagePath().toString());
-		
-		if (!dstPath.toFile().exists())
-			Files.createDirectories(dstPath);
+            BProp.get("downloadDir")), item.getSku().getRawImagePath().toString());
+
 		
 		if (!item.getSku().isCustomCase()) {
 			FloorManager.addToQueue(Paths.get(FilenameUtils.getFullPath(BProp.get("downloadDir")),
@@ -129,18 +127,60 @@ public class DownloadWorker extends AbstractWorker<DownloadItem> {
 					BProp.get("downloadDir")), item.getSku().getRawImagePath().getParent().toString()));
 		}
 
-		InputStream in = null;
-		
-		try {
-			in = url.openStream();
-			Files.copy(in, dstPath, StandardCopyOption.REPLACE_EXISTING);
-		} catch (Exception e) {
-			in.close();
-			throw new Exception("Unable to download " + url.getPath(), e);
-		}
-		if (in != null)
-			in.close();
+        this.downloadFile(path, dstPath);
 	}
+
+    private void downloadFile(String path, Path dstPath) throws Exception {
+
+        JLog.debug("DOWNLOADING: " + path);
+        
+        // Create destination path if it does not exist
+		if (!dstPath.toFile().exists())
+            Files.createDirectories(dstPath.getParent());
+        
+
+        // If path starts with http, use http downloader
+        // Else use file copy
+		if (path.startsWith("http")) {
+            
+            InputStream in = null;
+            URL url = new URL(path);
+            
+            try {
+                in = url.openStream();
+                Files.copy(in, dstPath, StandardCopyOption.REPLACE_EXISTING);
+            } catch (Exception e) {
+                in.close();
+                throw new Exception("Unable to download " + url.getPath(), e);
+            }
+
+            if (in != null)
+                in.close();
+        }
+        else {
+            
+            try {
+                Files.copy(Paths.get(path), dstPath, StandardCopyOption.REPLACE_EXISTING);
+            } catch (Exception e) {
+                throw new Exception("Unable to download " + path, e);
+            }
+        }
+    }
+
+    public static Boolean isHttpOrFileOk(String path) throws Exception {
+
+        JLog.debug("CHECKING: " + path);
+
+        if (path.startsWith("http")) {
+            URL url = new URL(path);
+            HttpURLConnection huc =  (HttpURLConnection) url.openConnection();
+            huc.setRequestMethod("HEAD");
+            return (huc.getResponseCode() == HttpURLConnection.HTTP_OK);
+        }
+		else {
+            return new File(path.toString()).exists();
+        }
+    }
 	
 	@Override
 	protected void processBatch(Collection<DownloadItem> item) throws Exception {

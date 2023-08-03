@@ -111,13 +111,13 @@ public class ReplicationMeasure {
 		if (details.size() == 0)
 			fetchDetails();
 		
-		Exception exc = new Exception(sku.getProduct() + " " + sku.getDevice() + " replication measurement does not exist");
+		String error = sku.getProduct() + " " + sku.getDevice() + " replication measurement does not exist";
 		
 		if (!details.containsKey(sku.getProduct()))
-			throw exc;
+			throw new Exception(error);
 		
 		if (!details.get(sku.getProduct()).containsKey(sku.getDevice()))
-			throw exc;
+			throw new Exception(error);
 		
 		return details.get(sku.getProduct()).get(sku.getDevice());
 	}
@@ -127,7 +127,6 @@ public class ReplicationMeasure {
 		String query = "SELECT * FROM"
 			+ " `replication`.`unit_measurements`"
 			+ " WHERE `IsActive` = 1";
-
 		DataQuery dq = new DataQuery(BProp.get("db155_host"), BProp.get("db155_user"), BProp.get("db155_pass"));
 		dq.query(query);
 		

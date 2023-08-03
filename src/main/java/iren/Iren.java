@@ -47,6 +47,7 @@ public class Iren {
 			jcifs.Config.setProperty("jcifs.smb.client.password", "DVPs23nQQz");
 			
 			Class.forName("com.mysql.cj.jdbc.Driver");
+            Class.forName("org.sqlite.JDBC");
 			
 			MainUI ui = new MainUI();
 			ui.setVisible(true);

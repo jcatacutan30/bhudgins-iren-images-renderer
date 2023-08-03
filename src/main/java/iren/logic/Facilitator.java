@@ -1,5 +1,8 @@
 package iren.logic;
 
+import java.io.File;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -31,7 +34,7 @@ import hudgins.bobby.process.KillSwitchException;
 
 public class Facilitator implements Callable<Object> {
 	
-	private int SageServer;
+	private int UnusedVariable_SageServer;
 	private int Mfg;
 	private boolean IsCombi;
 	
@@ -45,11 +48,11 @@ public class Facilitator implements Callable<Object> {
 	private ExecutorService execService = Executors.newCachedThreadPool();
 	private DownloadFacilitator dfac;
 
-	public Facilitator(int sageServer, int mfg, boolean isCombi,  String pos) {
+	public Facilitator(int unusedVariable_sageServer, int mfg, boolean isCombi,  String pos) {
 		
 		reset();
 		
-		SageServer = sageServer;
+		UnusedVariable_SageServer = unusedVariable_sageServer;
 		Mfg = mfg;
 		IsCombi = isCombi;
 		
@@ -114,7 +117,7 @@ public class Facilitator implements Callable<Object> {
 			Callable<Object> clbl = new Callable<Object>() {
 				@Override
 				public Object call() throws Exception {
-					return PO.getPos(PoNumbers, SageServer, bpm);
+					return PO.getPos(PoNumbers, UnusedVariable_SageServer, bpm);
 				}
 			};
 			
@@ -161,9 +164,40 @@ public class Facilitator implements Callable<Object> {
 						&& po.isDrecoReplicated())
 					bpm.incrementTotalProgress();
 			}
-			
+
 			for (PO po : Pos) {
-				
+
+                // Check if SKU has a replicated image
+                // Skip download
+                String ext = (po.getSku().isFloating() ? "png" : "jpg");
+                if (po.getSku().getProduct().equals("LB"))
+                    ext = "png";
+                Path replicationImgPath = Paths.get(BProp.get("replicationDir"), po.getSku().getSku() + "." + ext);
+                if (po.getSku().isCustomCase())
+                    replicationImgPath = Paths.get(BProp.get("replicationDir"), po.getSku().getSku() + "-" + po.getSrn() + ext);
+                
+                if (DownloadWorker.isHttpOrFileOk(replicationImgPath.toString())) {
+                    po.getSku().setReplicatedImagePath(replicationImgPath);
+                    JLog.info(po.getSku().getSku() + ": Replicated image found");
+		            bpm.updateSubStatus(po.getSku().getSku() + ": Replicated image found");
+                    bpm.incrementProgress();
+                    continue;
+                }
+
+                // Check if SKU has a downloaded raw image
+                // Skip download
+                ext = (po.getSku().isFloating() ? "png" : "jpg");
+                Path downloadImgPath = Paths.get(BProp.get("downloadDir"), po.getSku().getSku() + "." + ext);
+                
+                if (DownloadWorker.isHttpOrFileOk(downloadImgPath.toString())) {
+                    po.getSku().setRawImagePath(downloadImgPath);
+                    JLog.info(po.getSku().getSku() + ": Downloaded image found");
+		            bpm.updateSubStatus(po.getSku().getSku() + ": Downloaded image found");
+                    bpm.incrementProgress();
+                    continue;
+                }
+
+
 				if (BProp.getBoolean("drecoEnabled")
 						&& po.isDrecoReplicated()) {
 
@@ -182,13 +216,11 @@ public class Facilitator implements Callable<Object> {
 		} catch (Exception exc) {
 			JLog.printStackTrace(exc);
 		}
-		
-//		while (Downloader.isRunning()) {
+
 		while (!dfac.isDone()) {
 			JLog.debug("Downloader still running. Waiting...");
 			BThread.sleepSeconds(1);
 			if (KillSwitch.isOn()) {
-//				Downloader.stop();
 				dfac.stop();
 				return kill();
 			}
@@ -239,6 +271,24 @@ public class Facilitator implements Callable<Object> {
 			
 			if (downloadErrors.containsKey(po.getSku().getSku()))
 				continue;
+
+            String ext = (po.getSku().isFloating() ? "png" : "jpg");
+			if (po.getSku().getProduct().equals("LB"))
+                ext = "png";
+            
+            // Check if SKU has a replicated image
+            // Skip download
+            Path replicationImgPath = Paths.get(BProp.get("replicationDir"), po.getSku().getSku() + "." + ext);
+            if (po.getSku().isCustomCase())
+                replicationImgPath = Paths.get(BProp.get("replicationDir"), po.getSku().getSku() + "-" + po.getSrn() + ext);
+            
+            if (new File(replicationImgPath.toString()).exists()) {
+                po.getSku().setReplicatedImagePath(replicationImgPath);
+                JLog.info(po.getSku().getSku() + ": Replicated image found");
+                bpm.updateSubStatus(po.getSku().getSku() + ": Replicated image found");
+                bpm.incrementProgress();
+                continue;
+            }
 			
 			HighResReplicator.addToQueue(po, Mfg);
 		}

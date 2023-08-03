@@ -63,7 +63,7 @@ public class RefreshButton extends JButton implements ActionListener {
 		
 		addActionListener(this);
 		
-		GBC gbc = new GBC(4, 0);
+		GBC gbc = new GBC(6, 0);
 		gbc.insets = insets;
 		gbc.fill = GBC.NONE;
 		

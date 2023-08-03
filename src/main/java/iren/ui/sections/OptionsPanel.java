@@ -6,15 +6,11 @@ import java.awt.Dimension;
 import java.awt.GridBagLayout;
 
 import javax.swing.JPanel;
-import javax.swing.JSeparator;
-import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
 
-import hudgins.bobby.UI.GBC;
 import iren.ui.MainUI;
 import iren.ui.controllers.CombiCheckBox;
 import iren.ui.controllers.PickerComboBox;
-import iren.ui.controllers.SageServerComboBox;
 
 public class OptionsPanel extends JPanel {
 
@@ -29,11 +25,11 @@ public class OptionsPanel extends JPanel {
 		setBorder(new EmptyBorder(15, 5, 10, 5));
 		setPreferredSize(new Dimension(getWidth(), 35));
 		
-		new SageServerComboBox(this);
+//		new SageServerComboBox(this);
 		
-		GBC gbcSep = new GBC(2, 0);
-		gbcSep.weightx = 1;
-		MainUI.addJComp(this, new JSeparator(SwingConstants.VERTICAL), "optionsSeparator", gbcSep);
+//		GBC gbcSep = new GBC(2, 0);
+//		gbcSep.weightx = 1;
+//		MainUI.addJComp(this, new JSeparator(SwingConstants.VERTICAL), "optionsSeparator", gbcSep);
 		
 		new PickerComboBox(this);
 		new CombiCheckBox(this);

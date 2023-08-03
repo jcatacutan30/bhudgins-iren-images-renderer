@@ -6,6 +6,7 @@ import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.Map;
 
+import JLog2.JLog;
 import hudgins.bobby.data.BProp;
 import hudgins.bobby.data.DataQuery;
 
@@ -73,16 +74,13 @@ public class JigMeasure {
 		if (details.size() == 0)
 			fetchDetails();
 		
-		Exception exc = new Exception(mf + " " + prod + " " + gc + " jig device measurement does not exist");
+		Exception exc = new Exception(mf + " " + prod + " " + gc + " jig measurement does not exist");
+
+        JLog.info("MFG: " + mf);
 		
-		if (!details.containsKey(mf))
-			throw exc;
-		
-		if (!details.get(mf).containsKey(prod))
-			throw exc;
-		
-		if (!details.get(mf).get(prod).containsKey(gc)
-				&& !details.get(mf).get(prod).containsKey("-")) {
+		if (!details.containsKey(mf) || !details.get(mf).containsKey(prod)
+			|| (!details.get(mf).get(prod).containsKey(gc)
+				&& !details.get(mf).get(prod).containsKey("-"))) {
 			throw exc;
 		}
 		
@@ -105,6 +103,7 @@ public class JigMeasure {
 			String mf = dq.getString("Manufacturer");
 			String pd = dq.getString("ProductCode");
 			String gc = dq.getString("GroupCode");
+
 			
 			if (!details.containsKey(mf))
 				details.put(mf, new HashMap<>());

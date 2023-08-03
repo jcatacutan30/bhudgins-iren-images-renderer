@@ -16,7 +16,6 @@ import hudgins.bobby.UI.AbstractMainUi;
 import hudgins.bobby.data.BProp;
 import iren.ui.sections.ActionPanel;
 import iren.ui.sections.LogPanel;
-import iren.ui.sections.OptionsPanel;
 
 public class MainUI extends AbstractMainUi {
 
@@ -44,7 +43,7 @@ public class MainUI extends AbstractMainUi {
 			JLog.error(exc.getMessage());
 		}
 		
-		new OptionsPanel(this);
+//		new OptionsPanel(this);
 		new LogPanel(this);
 		new ActionPanel(this);
 		
@@ -59,7 +58,7 @@ public class MainUI extends AbstractMainUi {
 		MainUI.getJComp("startButton").setEnabled(enabled);
 		MainUI.getJComp("settingsButton").setEnabled(enabled);
 		MainUI.getJComp("poNumberTextArea").setEnabled(enabled);
-		MainUI.getJComp("sageServerComboBox").setEnabled(enabled);
+//		MainUI.getJComp("sageServerComboBox").setEnabled(enabled);
 		MainUI.getJComp("pickerComboBox").setEnabled(enabled);
 		MainUI.getJComp("combiCheckBox").setEnabled(enabled);
 	}
@@ -97,44 +96,26 @@ public class MainUI extends AbstractMainUi {
 					}
 				}
 				
-				MainUI.getJComp("sageServerComboBox").requestFocus();
+				MainUI.getJComp("pickerComboBox").requestFocus();
 			}
 
 			@Override
-			public void windowClosing(WindowEvent e) {
-				// TODO Auto-generated method stub
-				
-			}
+			public void windowClosing(WindowEvent e) { }
 
 			@Override
-			public void windowClosed(WindowEvent e) {
-				// TODO Auto-generated method stub
-				
-			}
+			public void windowClosed(WindowEvent e) { }
 
 			@Override
-			public void windowIconified(WindowEvent e) {
-				// TODO Auto-generated method stub
-				
-			}
+			public void windowIconified(WindowEvent e) { }
 
 			@Override
-			public void windowDeiconified(WindowEvent e) {
-				// TODO Auto-generated method stub
-				
-			}
+			public void windowDeiconified(WindowEvent e) { }
 
 			@Override
-			public void windowActivated(WindowEvent e) {
-				// TODO Auto-generated method stub
-				
-			}
+			public void windowActivated(WindowEvent e) { }
 
 			@Override
-			public void windowDeactivated(WindowEvent e) {
-				// TODO Auto-generated method stub
-				
-			}
+			public void windowDeactivated(WindowEvent e) { }
 			
 		});
 	}

@@ -6,7 +6,17 @@ import java.awt.Image;
 import java.awt.Insets;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.io.BufferedWriter;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardOpenOption;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import javax.imageio.ImageIO;
@@ -22,6 +32,7 @@ import org.apache.commons.lang3.SystemUtils;
 import JLog2.JLog;
 import bhi.BHI;
 import hudgins.bobby.UI.GBC;
+import hudgins.bobby.data.BProp;
 import hudgins.bobby.process.BThread;
 import hudgins.bobby.process.KillSwitch;
 import hudgins.bobby.process.KillSwitchException;
@@ -73,7 +84,7 @@ public class StartButton extends JButton implements ActionListener, ChangeListen
 		
 		addActionListener(this);
 		
-		GBC gbc = new GBC(4, 0);
+		GBC gbc = new GBC(6, 0);
 		gbc.insets = insets;
 		gbc.fill = GBC.NONE;
 		
@@ -98,16 +109,17 @@ public class StartButton extends JButton implements ActionListener, ChangeListen
 		((LogTextArea) MainUI.getJComp("logTextArea")).setText("");
 		
 		CombiCheckBox ccb = (CombiCheckBox) MainUI.getJComp("combiCheckBox");
-		SageServerComboBox sageServerCb = (SageServerComboBox) MainUI.getJComp("sageServerComboBox");
+//		SageServerComboBox sageServerCb = (SageServerComboBox) MainUI.getJComp("sageServerComboBox");
 		PickerComboBox pickerCb = (PickerComboBox) MainUI.getJComp("pickerComboBox");
 
 		KillSwitch.turnOff();
 		ActionPanel.showButton("stop");
 		
-		int sageServer = PO.sageServerFromString((String) sageServerCb.getSelectedItem());
+//		int unusedVariable_sageServer = PO.sageServerFromString((String) sageServerCb.getSelectedItem());
+		int unusedVariable_sageServer = 1;
 		int picker = PO.pickerFromString((String) pickerCb.getSelectedItem());
 		
-		Facilitator fac = new Facilitator(sageServer,
+		Facilitator fac = new Facilitator(unusedVariable_sageServer,
 				picker, ccb.isSelected(), pnta.getText());
 		
 		fac.addListener(this);
@@ -137,14 +149,57 @@ public class StartButton extends JButton implements ActionListener, ChangeListen
 			
 			@SuppressWarnings("unchecked")
 			Map<String, String> errors = (Map<String, String>) e.getSource();
+            String skuErrors = "";
 			for(Entry<String, String> err : errors.entrySet()) {
 				msg += System.lineSeparator() + err.getKey()
 					+ System.lineSeparator() + err.getValue()
 					+ System.lineSeparator();
+                skuErrors += err.getKey() + System.lineSeparator();
 			}
+            
 		
 			JOptionPane.showMessageDialog(this, msg, "Render Complete", JOptionPane.WARNING_MESSAGE);
 			ActionPanel.showButton("refresh");
+
+            DateTimeFormatter dtf = DateTimeFormatter.ofPattern("yyyy-MM-dd");  
+            LocalDateTime now = LocalDateTime.now();  
+
+            Path downloadDir = Paths.get(BProp.get("downloadDir"));
+            JLog.debug(downloadDir.toString());
+
+            Path missingSKUsPath = Paths.get(downloadDir.getParent().toString(), "missing-skus",
+                dtf.format(now) + "_missing_sku.log");
+
+            JLog.debug("Writing SKU errors to " + missingSKUsPath.toString());
+            
+            if (missingSKUsPath.getParent() != null) {
+                if (Files.notExists(missingSKUsPath.getParent())){
+                    try {
+                        Files.createDirectories(missingSKUsPath.getParent());
+                    } catch (IOException e1) {
+                        e1.printStackTrace();
+                    }
+                }
+            }
+            
+            if (!Files.exists(missingSKUsPath)){
+                try {
+                    Files.createFile(missingSKUsPath);
+                } catch (IOException e1) {
+                    e1.printStackTrace();
+                }
+            }
+                
+            JLog.error("SKU Errors" + System.lineSeparator() + skuErrors);
+            
+            try (BufferedWriter writer = Files.newBufferedWriter(missingSKUsPath,
+            StandardCharsets.UTF_8, StandardOpenOption.APPEND)) {
+                writer.append("Missing SKUs:" + System.lineSeparator()
+                    + skuErrors + System.lineSeparator());
+                writer.close();
+            } catch (IOException e1) {
+                e1.printStackTrace();
+            }
 		}
 		
 		else if (e.getSource() instanceof String) {

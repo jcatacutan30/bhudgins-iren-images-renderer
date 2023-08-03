@@ -1,5 +1,6 @@
 package iren.entities;
 
+import JLog2.JLog;
 import hudgins.bobby.data.BProp;
 import hudgins.bobby.data.DataQuery;
 
@@ -8,6 +9,8 @@ public class CustomCase {
 	public static String getImagePath(String srn) throws Exception {
 		
 		String url = "";
+		
+		JLog.debug(" - - - - - - - - SRN: " + srn);
 		
 		String originalSrn = srn;
 		if (srn.contains("PO"))

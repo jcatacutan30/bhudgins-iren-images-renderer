@@ -1,48 +1,34 @@
 package iren.logic;
 
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+// import java.net.URL;
+// import java.util.ArrayList;
+// import java.util.HashMap;
+// import java.util.List;
+// import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.concurrent.Callable;
-import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.concurrent.Future;
+// import java.util.concurrent.ConcurrentLinkedQueue;
+// import java.util.concurrent.Future;
 
-import org.apache.commons.io.FilenameUtils;
 
 import JLog2.JLog;
-import hudgins.bobby.data.BProp;
-import hudgins.bobby.data.Sku;
 import hudgins.bobby.process.BProgressMonitor;
-import hudgins.bobby.process.BThread;
-import iren.entities.CustomCase;
-import iren.entities.PO;
-import iren.entities.Product;
-import iren.entities.RawSizes;
-import iren.entities.ReplicationMeasure;
+// import iren.entities.PO;
 
 
 public class Downloader implements Callable<Object> {
 	
-	private static ConcurrentLinkedQueue<PO> queue = new ConcurrentLinkedQueue<>();
-	private static List<String> cache = new ArrayList<>();
-	private static Map<String, Exception> errors = new HashMap<>();
+	// private static ConcurrentLinkedQueue<PO> queue = new ConcurrentLinkedQueue<>();
+	// private static List<String> cache = new ArrayList<>();
+	// private static Map<String, Exception> errors = new HashMap<>();
 	
-	private static int runningThreads = 0;
-	private static boolean isRunning = false;
+	// private static int runningThreads = 0;
+	// private static boolean isRunning = false;
 	
-	private static List<Future<Object>> futures = new ArrayList<>();
+	// private static List<Future<Object>> futures = new ArrayList<>();
 	private static BProgressMonitor bpm;
 	
-	private URL url;
+	// private URL url;
 
 //	public static boolean isRunning() {
 //		JLog.debug("Running threads: " + runningThreads + ", Queue size: " + queue.size());

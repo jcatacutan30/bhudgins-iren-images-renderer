@@ -188,7 +188,6 @@ public class Renderer implements Callable<Object> {
 		Dimension jSize = jms.get(0).getSize();
 		int fontSize = BProp.getInt("jig_font_size");
 		
-		
 		//
 		// DesignJig
 		//
@@ -220,6 +219,8 @@ public class Renderer implements Callable<Object> {
 		int posx = jm.getSize().width - jm.getMargin().x;
 		int posy = jm.getSize().height - jm.getMargin().y;
 		
+		
+		
 	    
 		for (Sku sku : jig.getSkus()) {
 			
@@ -247,6 +248,9 @@ public class Renderer implements Callable<Object> {
 			
 			JigDeviceMeasure jdm = JigDeviceMeasure.get(jm.getManufacturer(), sku.getProduct(), sku.getDevice(), ccb.isSelected());
 			
+            JLog.debug("BOBTEST");
+            JLog.debug(jdm.getSize());
+
 			BufferedImage img = tmp;
 			if (!sku.getProduct().equals(Product.LEATHER_WALLET)) {
 				
@@ -256,6 +260,13 @@ public class Renderer implements Callable<Object> {
 				
 				img = BImage.fillSizeAndCrop(tmp, imgSize, sku.isFloating());
 			}
+
+            JLog.debug("BOBTEST");
+            JLog.debug(img.getWidth());
+            JLog.debug(img.getHeight());
+
+            if (jdm.isFlipped())
+				img = BImage.flipHorizontal(img);
 			
 			if (jm.getRotation() > 0)
 				img = BImage.rotate(img, jm.getRotation());
@@ -289,7 +300,7 @@ public class Renderer implements Callable<Object> {
 				img = BImage.flipHorizontal(img);
 				white = BImage.flipHorizontal(white);
 			}
-			
+
 			if (jdm.getNmBorderRadius() > 0) {
 				img = makeRoundedCorner(img, jdm.getNmBorderRadius());
 				white = makeRoundedCorner(white, jdm.getNmBorderRadius());
@@ -308,9 +319,7 @@ public class Renderer implements Callable<Object> {
 			if (!sku.isFloating())
 				jg2d2.setFont(impact.deriveFont((float) fontSize + 60).deriveFont(Font.BOLD));
 			
-			String textOverWhite = sku.getDevice();
-//			if (sku.getProduct().equals(Product.H83))
-				textOverWhite = sku.getProductColor() + " - " + sku.getDevice();
+			String textOverWhite = jm.getManufacturer() + " - " + sku.getProductColor() + " - " + sku.getDevice();
 			
 			int stringW = jg2d2.getFontMetrics().stringWidth(textOverWhite);
 			int stringH = jg2d2.getFontMetrics().getHeight();
@@ -335,13 +344,19 @@ public class Renderer implements Callable<Object> {
 					if (isFlipped)
 						txtImg = BImage.flipHorizontal(txtImg);
 					
+					int txtPosX = imgPosX + ((img.getWidth(null) / 2) - (stringW / 2));
+					int txtPosY = imgPosY + ((img.getHeight(null) / 2) + (fontSize / 2));
+					
+					if (jm.getRotation() == 0) {
+						
+						txtImg = BImage.rotate(txtImg, 270);
+						txtPosX = imgPosX + ((img.getWidth() / 2) - (txtImg.getWidth() / 2));
+						txtPosY = imgPosY + ((img.getHeight() / 2) - (txtImg.getHeight() / 2));
+					}
+					
 					try {
 						
-						jg2d2.drawImage(txtImg,
-							(imgPosX + ((img.getWidth(null) / 2) - (stringW / 2))),
-							(imgPosY + (img.getHeight(null) / 2) + (fontSize / 2)),
-							null
-						);
+						jg2d2.drawImage(txtImg, txtPosX, txtPosY, null);
 						
 					} catch (Exception exc) {
 						JLog.error(exc.getMessage());

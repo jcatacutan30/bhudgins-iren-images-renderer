@@ -37,6 +37,7 @@ public class JigDeviceMeasure {
 	private int height;
 	
 	private int borderRadius;
+    private boolean flip = false;
 	
 	private int nmBorderRadius = 0;
 	private int nmPaddingX = 0;
@@ -80,6 +81,9 @@ public class JigDeviceMeasure {
 					nmBorderRadius = nmNode.get("BorderRadius").asInt();
 					
 			}
+			
+			if (extra.has("Flip"))
+				flip = extra.get("Flip").asBoolean();
 		}
 	}
 	
@@ -98,6 +102,10 @@ public class JigDeviceMeasure {
 	public int getBorderRadius() {
 		return borderRadius;
 	}
+
+    public boolean isFlipped() {
+        return flip;
+    }
 
 	public String getGroupCode() {
 		return groupCode;
@@ -130,7 +138,7 @@ public class JigDeviceMeasure {
 		if (!details.get(mf).get(prod).containsKey(dvc))
 			throw new Exception(mf + " " + prod + " " + dvc + " jig device measurement does not exist");
 
-		
+
 		ArrayList<String> codeList = new ArrayList<>(details.get(mf).get(prod).get(dvc).keySet());
 		String groupCodes = Arrays.toString(codeList.toArray(new String[] {}));
 		JLog.debug("Available Group Codes:" + groupCodes);

@@ -9,7 +9,9 @@ import javax.swing.JPanel;
 import javax.swing.border.EmptyBorder;
 
 import iren.ui.MainUI;
+import iren.ui.controllers.CombiCheckBox;
 import iren.ui.controllers.OutputButton;
+import iren.ui.controllers.PickerComboBox;
 import iren.ui.controllers.RefreshButton;
 import iren.ui.controllers.SettingsButton;
 import iren.ui.controllers.StartButton;
@@ -30,6 +32,10 @@ public class ActionPanel extends JPanel {
 		
 		new OutputButton(this);
 		new SettingsButton(this);
+		
+		new PickerComboBox(this);
+		new CombiCheckBox(this);
+		
 		new StartButton(this);
 		new StopButton(this);
 		new RefreshButton(this);

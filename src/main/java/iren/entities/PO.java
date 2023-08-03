@@ -90,7 +90,7 @@ public class PO {
 		return IsPrime;
 	}
 	
-	public static List<PO> getPos(List<String> tempPoNums, int sageServer,
+	public static List<PO> getPos(List<String> tempPoNums, int unusedVariable_SageServer,
 			BProgressMonitor bpm) throws Exception {
 
 		List<PO> pos = new ArrayList<>();
@@ -136,13 +136,14 @@ public class PO {
 					+ " ON `POBySRN`.`SalesRecordNumber` = `otx`.`Sales_Record_Number`"
 				+ " WHERE"
 					+ " `amgpo`.`f_HptId` IN (" + String.join(", ", poNumbers) + ")"
-				+ " GROUP BY `otx`.`Buyer_Country`, `amgline`.`f_CustomLabel`"
-				+ " ORDER BY `amgline`.`f_CustomLabel`";
+				+ " GROUP BY `otx`.`Buyer_Country`, `amgline`.`f_CustomLabel`, `POBySRN`.`SalesRecordNumber`"
+				+ " ORDER BY `amgline`.`f_CustomLabel`, `otx`.`Buyer_Country`";
 	
 			DataQuery dq = new DataQuery(BProp.get("dbrds_host"),
 				BProp.get("db155_user"), BProp.get("dbrds_pass"));
 		
 			dq.query(query);
+			JLog.debug(query);
 			
 			if (dq.next() == false)
 				JLog.debug("No Result");

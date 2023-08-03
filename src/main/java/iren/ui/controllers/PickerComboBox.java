@@ -25,7 +25,7 @@ public class PickerComboBox extends JComboBox<String> {
 		if (SystemUtils.IS_OS_WINDOWS)
 			insets = new Insets(0, 5, 0, 5);
 		
-		GBC gbc = new GBC(3, 0);
+		GBC gbc = new GBC(5, 0);
 		gbc.insets = insets;
 		gbc.fill = GBC.NONE;
 		
