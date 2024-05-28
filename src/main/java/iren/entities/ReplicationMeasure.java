@@ -7,6 +7,7 @@ import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.Map;
 
+import JLog2.JLog;
 import hudgins.bobby.data.BProp;
 import hudgins.bobby.data.DataQuery;
 import hudgins.bobby.data.Sku;
@@ -54,12 +55,12 @@ public class ReplicationMeasure {
 					
 					String[] tmp = p[1].split(",");
 					
-					if (p.length == 1) {
+					if (tmp.length == 1) {
 						int i = Integer.parseInt(p[1]);
 						insets = new Insets(i, i, i, i);
 					}
 					
-					else if (p.length == 2) {
+					else if (tmp.length == 2) {
 						insets = new Insets(
 							Integer.parseInt(tmp[0]),
 							Integer.parseInt(tmp[1]),
@@ -147,7 +148,7 @@ public class ReplicationMeasure {
 			);
 			
 			Point lp = new Point(dq.getInt("LogoMarginLeft"), dq.getInt("LogoMarginBottom"));
-			
+				
 			String params = dq.getString("Parameters");
 			if (dq.wasNull())
 				params = "";

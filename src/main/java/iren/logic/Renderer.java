@@ -246,24 +246,16 @@ public class Renderer implements Callable<Object> {
 			String imagePath = BPath.fixSeparator(sku.getReplicatedImagePath().toString());
 			BufferedImage tmp = ImageIO.read(new File(imagePath));
 			
-			JigDeviceMeasure jdm = JigDeviceMeasure.get(jm.getManufacturer(), sku.getProduct(), sku.getDevice(), ccb.isSelected());
-			
-            JLog.debug("BOBTEST");
-            JLog.debug(jdm.getSize());
+			JigDeviceMeasure jdm = JigDeviceMeasure.get(jm.getManufacturer(), sku.getProduct(),
+				sku.getDevice(), ccb.isSelected());
+
 
 			BufferedImage img = tmp;
 			if (!sku.getProduct().equals(Product.LEATHER_WALLET)) {
 				
-				Dimension imgSize = jdm.getSize();
-				imgSize.width = imgSize.width;// - (jdm.getNmPaddingX() * 2);
-				imgSize.height = imgSize.height;// - (jdm.getNmPaddingY() * 2);
-				
-				img = BImage.fillSizeAndCrop(tmp, imgSize, sku.isFloating());
+				img = BImage.fillSizeAndCrop(tmp, jdm.getSize(), sku.isFloating(),
+					jdm.isTopCropped());
 			}
-
-            JLog.debug("BOBTEST");
-            JLog.debug(img.getWidth());
-            JLog.debug(img.getHeight());
 
             if (jdm.isFlipped())
 				img = BImage.flipHorizontal(img);
@@ -312,6 +304,10 @@ public class Renderer implements Callable<Object> {
 			
 			jg2d.drawImage(img, imgPosX, imgPosY, null);
 			jg2d2.drawImage(white, imgPosX, imgPosY, null);
+
+			if (jdm.isTopCropped()) {
+				fontSize = fontSize - 20;
+			}
 
 			Font impact = new Font("Impact", jg2d2.getFont().getStyle(), fontSize);
 			

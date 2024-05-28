@@ -38,6 +38,7 @@ public class JigDeviceMeasure {
 	
 	private int borderRadius;
     private boolean flip = false;
+	private boolean topCropped = false;
 	
 	private int nmBorderRadius = 0;
 	private int nmPaddingX = 0;
@@ -84,6 +85,9 @@ public class JigDeviceMeasure {
 			
 			if (extra.has("Flip"))
 				flip = extra.get("Flip").asBoolean();
+			
+			if (extra.has("TopCropped"))
+				topCropped = extra.get("TopCropped").asBoolean();
 		}
 	}
 	
@@ -105,6 +109,10 @@ public class JigDeviceMeasure {
 
     public boolean isFlipped() {
         return flip;
+    }
+
+    public boolean isTopCropped() {
+        return topCropped;
     }
 
 	public String getGroupCode() {

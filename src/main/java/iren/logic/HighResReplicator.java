@@ -197,7 +197,17 @@ public class HighResReplicator implements Callable<Object> {
 		
 		Sku.setReplicatedImagePath(Paths.get(path));
 
-		BufferedImage image = BImage.fillSizeAndCrop(img, imageSize, Sku.isFloating());
+		boolean isTopCrop = false;
+		if (rm.getInsets().top > rm.getInsets().bottom) {
+			int insetDiff = rm.getInsets().top - rm.getInsets().bottom;
+			if (insetDiff < 0)
+				insetDiff = insetDiff * -1;
+			if (insetDiff > 50)
+				isTopCrop = true;
+		}
+
+		BufferedImage image = BImage.fillSizeAndCrop(img, imageSize,
+			Sku.isFloating(), isTopCrop);
 		
 			
 			// Attach Head Case logo if applicable

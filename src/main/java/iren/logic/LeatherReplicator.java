@@ -35,6 +35,7 @@ public class LeatherReplicator {
 		
 		JLog.info(sku);
 
+		JLog.debug("RAW IMAGE PATH:");
 		JLog.debug(sku.getRawImagePath().toString());
 		String imagePath = BPath.fixSeparator(BProp.get("downloadDir"))
 				+ sku.getSku()  + "."
