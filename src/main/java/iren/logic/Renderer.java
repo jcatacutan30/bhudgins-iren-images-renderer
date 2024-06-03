@@ -306,7 +306,7 @@ public class Renderer implements Callable<Object> {
 			jg2d2.drawImage(white, imgPosX, imgPosY, null);
 
 			if (jdm.isTopCropped()) {
-				fontSize = fontSize - 20;
+				fontSize = BProp.getInt("jig_font_size") - 20;
 			}
 
 			Font impact = new Font("Impact", jg2d2.getFont().getStyle(), fontSize);
