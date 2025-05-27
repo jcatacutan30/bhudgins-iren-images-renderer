@@ -5,3 +5,4 @@ replication
 *.log
 /.gradle/
 .settings/org.eclipse.jdt.core.prefs
+.settings/

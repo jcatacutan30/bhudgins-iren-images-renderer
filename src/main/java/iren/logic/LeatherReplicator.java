@@ -30,7 +30,7 @@ import JLog2.JLog;
 public class LeatherReplicator {
 	
 	public static void replicate(PO po, int picker) throws Exception {
-		
+
 		Sku sku = po.getSku();
 		
 		JLog.info(sku);
@@ -40,7 +40,7 @@ public class LeatherReplicator {
 		String imagePath = BPath.fixSeparator(BProp.get("downloadDir"))
 				+ sku.getSku()  + "."
 				+ FilenameUtils.getExtension(sku.getRawImagePath().toString());
-		
+
 		if (sku.isCustomCase()) {
 			imagePath = BPath.fixSeparator(BProp.get("downloadDir"))
 					+ sku.getSku()  + "-"

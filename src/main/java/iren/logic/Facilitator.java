@@ -48,7 +48,7 @@ public class Facilitator implements Callable<Object> {
 	private ExecutorService execService = Executors.newCachedThreadPool();
 	private DownloadFacilitator dfac;
 
-	public Facilitator(int unusedVariable_sageServer, int mfg, boolean isCombi,  String pos) {
+	public Facilitator(int unusedVariable_sageServer, int mfg, boolean isCombi, String pos) {
 		
 		reset();
 		
